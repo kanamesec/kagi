@@ -46,6 +46,8 @@ assumption.
   verify.
 - **Python reference** running in-process on `pyca/cryptography`: no key
   files, no subprocesses.
+- **Rust crate** in [`rust/`](rust/): same wire format, no OpenSSL,
+  secrets zeroized on drop, cross-checked against Python in CI.
 - **C harness** for benchmarks and a C/Python encoding cross-check.
 - **Known-answer test vectors**, 56 tests, and an exact spec.
 

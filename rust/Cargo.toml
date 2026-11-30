@@ -1,0 +1,37 @@
+[package]
+name = "rasen"
+version = "0.2.0-alpha.1"
+edition = "2024"
+rust-version = "1.87"
+description = "Rasen: an experimental two-strand hybrid post-quantum KEM (ML-KEM-768 + X25519) and signature (ML-DSA-65 + Ed25519). Research code, not for production."
+license = "AGPL-3.0-only"
+authors = ["Mohammad Saad <hello@kanamesec.com>"]
+repository = "https://github.com/kanamesec/rasen"
+homepage = "https://kanamesec.com/rasen/"
+readme = "README.md"
+keywords = ["post-quantum", "ml-kem", "ml-dsa", "hybrid", "kem"]
+categories = ["cryptography"]
+# Not published to crates.io until the maintainer decides to.
+publish = false
+
+[dependencies]
+ml-kem = { version = "0.3.4", default-features = false, features = ["alloc", "zeroize", "getrandom"] }
+ml-dsa = { version = "0.1.2", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
+x25519-dalek = { version = "3.0.0", default-features = false, features = ["precomputed-tables", "static_secrets", "zeroize", "getrandom"] }
+ed25519-dalek = { version = "3.0.0", default-features = false, features = ["fast", "zeroize"] }
+sha3 = "0.12"
+subtle = "2.6"
+zeroize = "1.9"
+getrandom = { version = "0.4", features = ["sys_rng"] }
+
+[dev-dependencies]
+criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
+hex = "0.4"
+serde_json = "1"
+
+[[bench]]
+name = "rasen"
+harness = false
+
+[profile.bench]
+debug = false

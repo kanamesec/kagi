@@ -131,6 +131,8 @@ verifier's public key, and **both** signatures verify over the same `M`.
   shared secret, a stored signature and signed message.
 - `c/combiner_vector.c` + `bench/crosscheck.py`: fixed inputs for the KEM
   combiner and the signed-message encoding, checked C against Python.
+- `rust/tests/kat.rs` checks the Rust crate against both files above, and
+  `bench/crosscheck_rust.py` runs Rust and Python against each other live.
 
 ## Versioning
 

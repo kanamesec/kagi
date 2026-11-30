@@ -8,3 +8,4 @@ c/rasen_bench
 c/combiner_vector
 site/
 .venv/
+rust/target/
