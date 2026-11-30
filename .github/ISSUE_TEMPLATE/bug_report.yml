@@ -1,0 +1,24 @@
+name: Bug report
+description: Something in the code, tests, build or docs doesn't work.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Python version, `python -c "import rasen.backend as b; print(b.version())"`
+    validations:
+      required: true

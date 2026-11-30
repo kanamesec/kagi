@@ -1,0 +1,42 @@
+name: Break report
+description: A cryptanalytic attack or weakness in the Rasen design or encodings.
+title: "[break] "
+labels: ["cryptanalysis"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for attacking Rasen. Design breaks are welcome in public.
+        If you found an implementation bug that could leak keys for someone
+        already experimenting with Rasen, please email hello@kanamesec.com first.
+  - type: dropdown
+    id: target
+    attributes:
+      label: Target
+      options:
+        - Rasen-768 combiner / transcript binding
+        - Rasen-768 confirmation tag / rejection behaviour
+        - Rasen-Sign construction
+        - Encodings / parsing
+        - C harness
+        - Documentation claim
+    validations:
+      required: true
+  - type: textarea
+    id: claim
+    attributes:
+      label: What breaks
+      description: Which security property fails, under which attacker model?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Attack or argument
+      description: The attack, proof sketch or proof of concept. Links to code are welcome.
+    validations:
+      required: true
+  - type: input
+    id: credit
+    attributes:
+      label: How should we credit you?

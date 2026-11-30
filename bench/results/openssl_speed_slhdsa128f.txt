@@ -1,0 +1,10 @@
+Doing SLH-DSA-SHA2-128f keygen ops for 3s: 11571 SLH-DSA-SHA2-128f signature keygen ops in 2.99s
+Doing SLH-DSA-SHA2-128f signs ops for 3s: 486 SLH-DSA-SHA2-128f signature sign ops in 3.01s
+Doing SLH-DSA-SHA2-128f verify ops for 3s: 8214 SLH-DSA-SHA2-128f signature verify ops in 3.00s
+version: 3.6.3
+built on: Tue Jun  9 11:46:57 2026 UTC
+options: bn(64,64)
+compiler: clang -fPIC -arch arm64 -O3 -Wall -DL_ENDIAN -DOPENSSL_PIC -D_REENTRANT -DOPENSSL_BUILDING_OPENSSL -DNDEBUG
+CPUINFO: OPENSSL_armcap=0x987d
+                               keygen     signs    verify keygens/s    sign/s  verify/s
+          SLH-DSA-SHA2-128f 0.000258s 0.006193s 0.000365s    3869.9     161.5    2738.0

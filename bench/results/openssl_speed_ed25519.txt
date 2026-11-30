@@ -1,0 +1,9 @@
+Doing 253 bits sign Ed25519 ops for 3s: 190140 253 bits Ed25519 sign ops in 3.00s 
+Doing 253 bits verify Ed25519 ops for 3s: 76182 253 bits Ed25519 verify ops in 2.99s
+version: 3.6.3
+built on: Tue Jun  9 11:46:57 2026 UTC
+options: bn(64,64)
+compiler: clang -fPIC -arch arm64 -O3 -Wall -DL_ENDIAN -DOPENSSL_PIC -D_REENTRANT -DOPENSSL_BUILDING_OPENSSL -DNDEBUG
+CPUINFO: OPENSSL_armcap=0x987d
+                              sign    verify    sign/s verify/s
+ 253 bits EdDSA (Ed25519)   0.0000s   0.0000s  63380.0  25478.9

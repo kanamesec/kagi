@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rasen"
+version = "0.1.0a1"
+description = "Rasen: an experimental two-strand (double-helix) hybrid post-quantum KEM and signature. ML-KEM-768 + X25519, ML-DSA-65 + Ed25519. Research code, not for production."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Mohammad Saad", email = "hello@kanamesec.com" }]
+maintainers = [{ name = "Kaname Security", email = "hello@kanamesec.com" }]
+keywords = ["post-quantum", "pqc", "ml-kem", "ml-dsa", "kyber", "dilithium", "hybrid", "kem", "signature", "x25519", "ed25519"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Security :: Cryptography",
+]
+dependencies = ["cryptography>=50"]
+
+[project.urls]
+Homepage = "https://kanamesec.com/rasen/"
+Documentation = "https://github.com/kanamesec/rasen/tree/main/docs"
+Source = "https://github.com/kanamesec/rasen"
+Issues = "https://github.com/kanamesec/rasen/issues"
+Changelog = "https://github.com/kanamesec/rasen/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+kaz = ["sympy>=1.12"]
+dev = ["pytest>=8", "matplotlib>=3.8", "sympy>=1.12", "build>=1.2", "twine>=6"]
+docs = ["mkdocs-material>=9"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"

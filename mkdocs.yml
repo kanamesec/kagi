@@ -1,0 +1,16 @@
+site_name: Rasen
+site_description: Experimental two-strand hybrid post-quantum KEM and signature
+site_url: https://kanamesec.com/rasen/docs/
+repo_url: https://github.com/kanamesec/rasen
+copyright: Copyright (C) 2026 Mohammad Saad · AGPL-3.0
+theme:
+  name: material
+  palette:
+    primary: indigo
+nav:
+  - Home: index.md
+  - Design: design.md
+  - Threat model: threat-model.md
+  - Comparison: comparison.md
+  - KAZ case study: kaz-teardown.md
+  - Release notes: releases/v0.1.0a1.md

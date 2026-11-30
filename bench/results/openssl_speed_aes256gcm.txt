@@ -1,0 +1,14 @@
+Doing AES-256-GCM ops for 3s on 16 size blocks: 30055303 AES-256-GCM ops in 3.00s
+Doing AES-256-GCM ops for 3s on 64 size blocks: 37395360 AES-256-GCM ops in 3.00s
+Doing AES-256-GCM ops for 3s on 256 size blocks: 26153348 AES-256-GCM ops in 3.00s
+Doing AES-256-GCM ops for 3s on 1024 size blocks: 15435480 AES-256-GCM ops in 2.99s
+Doing AES-256-GCM ops for 3s on 8192 size blocks: 3270309 AES-256-GCM ops in 3.00s
+Doing AES-256-GCM ops for 3s on 16384 size blocks: 1758060 AES-256-GCM ops in 3.00s
+version: 3.6.3
+built on: Tue Jun  9 11:46:57 2026 UTC
+options: bn(64,64)
+compiler: clang -fPIC -arch arm64 -O3 -Wall -DL_ENDIAN -DOPENSSL_PIC -D_REENTRANT -DOPENSSL_BUILDING_OPENSSL -DNDEBUG
+CPUINFO: OPENSSL_armcap=0x987d
+The 'numbers' are in 1000s of bytes per second processed.
+type             16 bytes     64 bytes    256 bytes   1024 bytes   8192 bytes  16384 bytes
+AES-256-GCM     160294.95k   797767.68k  2231752.36k  5286264.72k  8930123.78k  9601351.68k

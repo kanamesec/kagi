@@ -1,0 +1,9 @@
+Doing 256 bits sign ecdsa ops for 3s: 287915 256 bits ECDSA sign ops in 3.00s
+Doing 256 bits verify ecdsa ops for 3s: 96630 256 bits ECDSA verify ops in 2.99s
+version: 3.6.3
+built on: Tue Jun  9 11:46:57 2026 UTC
+options: bn(64,64)
+compiler: clang -fPIC -arch arm64 -O3 -Wall -DL_ENDIAN -DOPENSSL_PIC -D_REENTRANT -DOPENSSL_BUILDING_OPENSSL -DNDEBUG
+CPUINFO: OPENSSL_armcap=0x987d
+                              sign    verify    sign/s verify/s
+ 256 bits ecdsa (nistp256)   0.0000s   0.0000s  95971.7  32317.7
