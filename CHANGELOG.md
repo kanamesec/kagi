@@ -8,6 +8,15 @@ tracked separately from package versions.
 
 ## [Unreleased]
 
+### Added
+- **Rust crate** (`rust/`, version 0.2.0-alpha.1, not yet published):
+  Rasen-768 v1 and Rasen-Sign v1 on RustCrypto and dalek, no OpenSSL.
+  Byte-compatible with the Python reference: passes the shared KATs and the
+  C/Python combiner vectors, and a live Rust/Python interop check in both
+  directions (`bench/crosscheck_rust.py`). Secrets zeroized on drop,
+  `#![forbid(unsafe_code)]`, public keys cannot be passed where a private key
+  is needed. Criterion benchmarks and CI on stable and MSRV 1.87.
+
 ## [0.1.0a1] - 2026-11-30
 
 First public alpha.
