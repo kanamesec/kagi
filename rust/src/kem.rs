@@ -263,11 +263,6 @@ impl fmt::Debug for Ciphertext {
 pub struct SharedSecret([u8; SHARED_SECRET_LEN]);
 
 impl SharedSecret {
-    #[cfg_attr(not(feature = "v2"), allow(dead_code))]
-    pub(crate) fn from_bytes(b: [u8; SHARED_SECRET_LEN]) -> Self {
-        Self(b)
-    }
-
     /// The secret bytes.
     pub fn as_bytes(&self) -> &[u8; SHARED_SECRET_LEN] {
         &self.0

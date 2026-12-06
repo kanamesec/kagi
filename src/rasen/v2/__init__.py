@@ -21,6 +21,6 @@ Research code: no proof of the outer Rasen layer, no audit, no side-channel
 evaluation.
 """
 
-from . import kem, sign, suites, xwing
+from . import hpke, kem, sign, suites
 
-__all__ = ["kem", "sign", "suites", "xwing"]
+__all__ = ["hpke", "kem", "sign", "suites"]

@@ -72,10 +72,10 @@ jobs:
           cargo clippy --all-targets --locked --features v2 -- -D warnings
       - name: Tests (KATs, behaviour, doc tests)
         run: cargo test --locked
-      - name: Tests with v2 profiles (X-Wing and RFC 10073 vectors)
+      - name: Tests with v2 (X-Wing, HPKE-PQ and RFC 10073 vectors)
         run: cargo test --locked --features v2
       - name: Benchmarks compile
-        run: cargo bench --locked --no-run
+        run: cargo bench --locked --features v2 --no-run
 
   rust-crosscheck:
     name: Rust / Python interop cross-check
@@ -94,6 +94,10 @@ jobs:
         run: cargo build --release --locked --manifest-path rust/Cargo.toml --example interop
       - name: Rust <-> Python, both directions
         run: python bench/crosscheck_rust.py --rounds 50
+      - name: Build v2 interop driver
+        run: cargo build --release --locked --features v2 --manifest-path rust/Cargo.toml --example interop_v2
+      - name: Rust <-> Python v2 (HPKE L3/L5, composite), both directions
+        run: python bench/crosscheck_rust_v2.py --rounds 25
 
   package:
     name: Build and check package

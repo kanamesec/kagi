@@ -251,10 +251,10 @@ make -C c && python3 bench/crosscheck.py          # C harness, OpenSSL 3.6+
 - [x] Rasen-768 and Rasen-Sign v1 spec, Python reference, KATs
 - [x] Security review, all findings fixed
 - [x] Rust crate with live Python interop
-- [ ] **v2 profiles (preview):** X-Wing and RFC 10073 composites with Level 5
-      suites and suite negotiation. Python has all of them; Rust has Level 3
-      behind `--features v2`. See [docs/v2.md](docs/v2.md)
-- [ ] HPKE (RFC 9180) / COSE bindings for the v2 suites
+- [ ] **v2 (preview), with no custom crypto:** HPKE over X-Wing and MLKEM1024-P384,
+      plus RFC 10073 composites, checked against the official vectors in
+      Python and Rust. See [docs/v2.md](docs/v2.md)
+- [ ] A third foundation (HQC or FrodoKEM hybrid) and COSE bindings
 - [ ] Public cryptanalysis round and bug bounty
 - [ ] Encrypted private-key format and mutual key confirmation
 - [ ] Machine-checked proof of the combiner (ProVerif / Tamarin)
@@ -272,7 +272,7 @@ breaks are credited in the changelog.
 ## Documentation
 
 - [Design and exact spec](docs/design.md)
-- [v2 profiles (preview): X-Wing, RFC 10073, Level 5](docs/v2.md)
+- [v2 (preview): HPKE + X-Wing / MLKEM1024-P384, RFC 10073, and why](docs/v2.md)
 - [Threat model](docs/threat-model.md)
 - [Comparison with RSA, AES, ML-KEM, ML-DSA, SLH-DSA](docs/comparison.md)
 - [Technical report and claims ledger](REPORT.md)
