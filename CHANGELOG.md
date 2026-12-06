@@ -6,6 +6,37 @@ All notable changes to Kagi are documented here. The format follows
 
 ## [Unreleased]
 
+### Supply chain (Phase 3)
+- `cargo-deny` and `cargo-audit` for the crate and the CLI, and `pip-audit`,
+  on every PR and nightly. No known advisories today.
+- Dependabot for Cargo, pip and GitHub Actions.
+- Tag-triggered release workflow: CLI binaries, wheel, sdist and crate
+  package, CycloneDX SBOMs, SHA256SUMS, SLSA provenance and Sigstore
+  signatures, published only as a **draft** GitHub release. Nothing goes to
+  PyPI or crates.io automatically.
+- Reproducible-build check for the Linux CLI and the wheel.
+- `docs/supply-chain.md`.
+
+### Key providers and CLI (Phase 2)
+- `kagi::provider`: `Decapsulator`, `CompositeSigner` and split
+  implementations so the ML-KEM/ML-DSA half and the classical half can live
+  in different places (KMS, HSM, software). Adapters for Google Cloud KMS,
+  AWS KMS and PKCS#11 are designed but not yet built or tested
+  (`docs/key-providers.md`).
+- Pre-hashed signing: `sign::prehash`, `external_mu`, `sign_digest_with`,
+  `verify_digest` for large files and remote signers. Every signature is
+  still verified before release.
+- `hpke::setup_receiver_with` for any `Decapsulator`.
+- New `kagi` command-line tool (`rust/cli`): keygen, encrypt and decrypt of
+  files of any size (chunked, all-or-nothing output), sign and verify,
+  inspect with a CycloneDX CBOM fragment, and policy profiles
+  (`default`, `level5`, `cnsa2-transition`). Private keys are stored
+  encrypted with Argon2id and AES-256-GCM.
+
+### Evaluations
+- `docs/evals.md`: conformance, coverage, fuzzing, sanitizer, dudect and
+  benchmark results with their limits.
+
 ### Security hardening (Phase 1)
 - **Breaking:** HPKE contexts are split into `SenderContext` (seal, export)
   and `ReceiverContext` (open, export) in Rust and Python, so the two sides

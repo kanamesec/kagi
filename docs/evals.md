@@ -32,16 +32,19 @@ Run: `pytest -q tests/test_kagi.py` and `cd rust && cargo test --all-features`.
 | Python property (Hypothesis) | 7 | roundtrip, tamper rejection, wrong key, export limits, decoder robustness |
 | Rust integration | 12 | `rust/tests/kagi.rs` |
 | Rust property (proptest) | 9 | 64 cases each by default, `KAGI_PROPTEST_CASES` to raise |
+| Rust key-provider | 5 | split KMS/HSM-style keys, fault and glitch detection |
+| CLI (`kagi` binary) | 9 | 5 unit (armor, keystore, file format, policy) and 4 end-to-end |
 | Rust doc tests | 4 | including 3 `compile_fail` tests that prove misuse does not compile |
 
 ## 3. Coverage
 
 | Component | Lines | Regions | Functions |
 |---|---|---|---|
-| Rust `kagi` crate, total | **93.8%** | 92.8% | 93.9% |
-| `hpke.rs` | 98.3% | 96.0% | 100% |
-| `kem.rs` | 91.7% | 91.3% | 90.9% |
-| `sign.rs` | 87.5% | 88.4% | 84.2% |
+| Rust `kagi` crate, total | **94.7%** | 93.3% | 95.4% |
+| `hpke.rs` | 98.4% | 96.0% | 100% |
+| `kem.rs` | 92.1% | 91.3% | 91.4% |
+| `sign.rs` | 90.4% | 90.1% | 89.3% |
+| `provider.rs` | 98.8% | 97.0% | 100% |
 | `dna.rs`, `error.rs`, `common.rs` | 100% | 100% | 100% |
 | Python `kagi` package | **93%** | | |
 
@@ -134,6 +137,18 @@ Criterion, `cargo bench --bench kagi`, median with 95% interval. One core.
 Signing verifies its own output before returning it (fault guard), which
 roughly adds one verify to each sign. P-384 dominates Level 5 time.
 
+## 8. Supply chain
+
+| Check | Result |
+|---|---|
+| `cargo deny check` (advisories, bans, licences, sources), library and CLI | pass |
+| `cargo audit`, library (127 crates) and CLI (133 crates) | 0 known vulnerabilities |
+| `pip-audit` | 0 known vulnerabilities |
+| Reproducible CLI build (two builds, same path, `--remap-path-prefix`) | byte-identical |
+| Reproducible wheel (two builds, `SOURCE_DATE_EPOCH`) | byte-identical |
+
+Details and how to verify a release are in [supply-chain.md](supply-chain.md).
+
 ## What is still outstanding
 
 These need people or organisations outside the project and are **not**
@@ -142,4 +157,6 @@ done:
 * An independent security audit by a qualified firm.
 * FIPS 140-3 validation through an accredited lab and NIST CMVP. Kagi uses
   FIPS 203/204 algorithms but is not a validated module.
+* Live testing of the key-provider adapters against Google Cloud KMS, AWS
+  KMS and a PKCS#11 HSM.
 * Constant-time testing on dedicated, quiet hardware and on ARM.

@@ -11,3 +11,5 @@ nav:
   - Design: design.md
   - Hardening: hardening.md
   - Evaluations: evals.md
+  - Key providers: key-providers.md
+  - Supply chain: supply-chain.md

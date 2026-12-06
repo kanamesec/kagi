@@ -1,0 +1,130 @@
+name: Release (build, SBOM, sign, attest; no publishing)
+
+# Runs on a version tag. Produces a DRAFT GitHub release with:
+#   - kagi CLI binaries (Linux x86_64, macOS arm64), the Python sdist and
+#     wheel, and the Rust crate package;
+#   - CycloneDX SBOMs for the Rust crate, the CLI and the Python package;
+#   - SHA256SUMS;
+#   - Sigstore signatures and SLSA build-provenance attestations
+#     (GitHub artifact attestations) for every file.
+# Nothing is uploaded to PyPI or crates.io. A maintainer reviews the draft
+# and publishes it by hand.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_DATE_EPOCH: "1767225600"   # 2026-01-01; overridden from the tag commit below
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  cli:
+    name: CLI ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Reproducible build settings
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+      - name: Build
+        working-directory: rust/cli
+        run: |
+          export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/build --remap-path-prefix=$HOME=/home"
+          cargo build --release --locked --target ${{ matrix.target }}
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp rust/cli/target/${{ matrix.target }}/release/kagi dist/kagi-${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-${{ matrix.target }}
+          path: dist/
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+      - run: python -m pip install build twine cyclonedx-bom
+      - run: python -m build --outdir dist
+      - run: twine check --strict dist/*
+      - name: SBOM
+        run: |
+          # SBOM of a clean venv holding only kagi and its runtime deps,
+          # not of the runner's build tools.
+          python -m venv /tmp/sbom-env
+          /tmp/sbom-env/bin/pip install dist/*.whl
+          cyclonedx-py environment --output-format JSON --output-file dist/kagi-python.cdx.json /tmp/sbom-env
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python
+          path: dist/
+
+  crate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install cargo-cyclonedx --locked
+      - name: Package (no publish)
+        working-directory: rust
+        run: |
+          cargo package --locked --no-verify
+          mkdir -p ../dist && cp target/package/*.crate ../dist/
+      - name: SBOMs
+        run: |
+          (cd rust && cargo cyclonedx --format json --spec-version 1.5 --all-features && cp kagi.cdx.json ../dist/kagi-crate.cdx.json)
+          (cd rust/cli && cargo cyclonedx --format json --spec-version 1.5 && cp kagi-cli.cdx.json ../../dist/kagi-cli.cdx.json)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crate
+          path: dist/
+
+  sign-and-draft:
+    needs: [cli, python, crate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write       # create the draft release
+      id-token: write       # Sigstore keyless signing
+      attestations: write   # SLSA provenance
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum * | tee SHA256SUMS
+      - name: SLSA build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*
+      - uses: sigstore/cosign-installer@v3
+      - name: Sigstore signatures
+        working-directory: dist
+        run: |
+          for f in *; do
+            cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
+          done
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* --draft --verify-tag \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Kagi ${GITHUB_REF_NAME} (draft)" \
+            --notes "Draft built by CI. Verify with: gh attestation verify <file> --repo ${GITHUB_REPOSITORY}; cosign verify-blob --bundle <file>.sigstore.json --certificate-identity-regexp 'https://github.com/${GITHUB_REPOSITORY}/' --certificate-oidc-issuer https://token.actions.githubusercontent.com <file>"
