@@ -6,6 +6,25 @@ All notable changes to Kagi are documented here. The format follows
 
 ## [Unreleased]
 
+### Security hardening (Phase 1)
+- **Breaking:** HPKE contexts are split into `SenderContext` (seal, export)
+  and `ReceiverContext` (open, export) in Rust and Python, so the two sides
+  can never encrypt under the same key and nonce.
+- **Breaking:** `hpke::Suite` fields are private; build suites with
+  `Suite::new` or the `LEVEL3`/`LEVEL5` presets.
+- **Breaking:** `export` returns an error above the RFC 9180 limit of
+  `255 * Nh` instead of panicking. New `send_export`/`receive_export` in Rust.
+- **Breaking:** the raw key schedule moved behind the `hazmat` cargo feature
+  (Rust) and `kagi.hazmat` (Python).
+- Every composite signature is verified before it is returned
+  (`Error::FaultDetected` / `FaultDetected`), blocking fault attacks.
+- `try_keygen` in `kem` and `sign`; P-384 sampling is bounded.
+- Library code denies `unwrap`, `expect`, `panic` and debug printing.
+- Property tests (proptest, Hypothesis), 5 libFuzzer targets, an
+  AddressSanitizer CI job, coverage in CI, and a dudect timing harness
+  (`rust/ct/`), with a weekly assurance workflow.
+- `docs/hardening.md`.
+
 ## [0.1.0a1] - 2026-12-06 (not published)
 
 Kagi split out of kanamesec/rasen, where this code was the "Rasen v2"

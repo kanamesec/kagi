@@ -53,10 +53,75 @@ jobs:
       - name: Clippy
         if: matrix.rust == 'stable'
         run: cargo clippy --all-targets --locked -- -D warnings
-      - name: Tests (X-Wing, HPKE-PQ and RFC 10073 vectors, KATs, doc tests)
+      - name: Clippy (all features)
+        if: matrix.rust == 'stable'
+        run: cargo clippy --all-targets --all-features --locked -- -D warnings
+      - name: Tests (X-Wing, HPKE-PQ and RFC 10073 vectors, KATs, properties, doc tests)
         run: cargo test --locked
+      - name: Tests with hazmat (direct key-schedule vector checks)
+        run: cargo test --locked --all-features
       - name: Benchmarks compile
         run: cargo bench --locked --no-run
+
+  sanitizers:
+    name: Rust tests under AddressSanitizer
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - name: Tests with ASan
+        env:
+          RUSTFLAGS: -Zsanitizer=address
+          RUSTDOCFLAGS: -Zsanitizer=address
+          KAGI_PROPTEST_CASES: "32"
+        run: cargo +nightly test --all-features --target x86_64-unknown-linux-gnu --lib --tests
+
+  fuzz-smoke:
+    name: Fuzz smoke (60 s per target)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/fuzz
+      - run: cargo install cargo-fuzz --locked
+      - name: Run every target
+        working-directory: rust/fuzz
+        run: |
+          for t in $(cargo +nightly fuzz list); do
+            cargo +nightly fuzz run -O "$t" -- -max_total_time=60 -max_len=8192
+          done
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      - run: python -m pip install -e ".[dev]"
+      - name: Python coverage
+        run: pytest -q --cov=kagi --cov-report=term --cov-report=xml:coverage-python.xml
+      - name: Rust coverage
+        working-directory: rust
+        run: cargo llvm-cov --all-features --summary-only --lcov --output-path ../coverage-rust.lcov
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            coverage-python.xml
+            coverage-rust.lcov
 
   rust-crosscheck:
     name: Rust / Python interop cross-check

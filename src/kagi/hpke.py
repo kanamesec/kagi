@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-from dataclasses import dataclass, field
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM, ChaCha20Poly1305
@@ -90,45 +89,92 @@ def _lexpand(s, prk, label, info, n):
     return _expand(_KDF[s.kdf_id], prk, _i2osp(n, 2) + b"HPKE-v1" + suite_id(s) + label + info, n)
 
 
-@dataclass
-class Context:
-    """An HPKE context. Sequence numbers advance on each seal/open."""
+class _Secrets:
+    """Key-schedule output. Python cannot reliably wipe memory; for
+    zeroization guarantees use the Rust crate (see docs/threat-model.md)."""
 
-    suite: HPKESuite
-    key: bytes = field(repr=False)
-    base_nonce: bytes = field(repr=False)
-    exporter_secret: bytes = field(repr=False)
-    seq: int = 0
+    __slots__ = ("suite", "key", "base_nonce", "exporter_secret", "seq")
 
-    def _nonce(self) -> bytes:
+    def __init__(self, suite: HPKESuite, key: bytes, base_nonce: bytes,
+                 exporter_secret: bytes) -> None:
+        self.suite = suite
+        self.key = key
+        self.base_nonce = base_nonce
+        self.exporter_secret = exporter_secret
+        self.seq = 0
+
+    def nonce(self) -> bytes:
         n = len(self.base_nonce)
-        if self.seq >= 1 << (8 * n) - 1:
+        if self.seq >= (1 << (8 * n)) - 1:
             raise OverflowError("HPKE message limit reached")
         return bytes(a ^ b for a, b in zip(self.base_nonce, _i2osp(self.seq, n)))
 
-    def _aead(self):
+    def aead(self):
         if self.suite.aead_id == EXPORT_ONLY:
             raise ValueError("export-only HPKE suite cannot encrypt")
         return _AEAD[self.suite.aead_id][0](self.key)
 
-    def seal(self, plaintext: bytes, aad: bytes = b"") -> bytes:
-        ct = self._aead().encrypt(self._nonce(), plaintext, aad)
-        self.seq += 1
-        return ct
-
-    def open(self, ciphertext: bytes, aad: bytes = b"") -> bytes:
-        try:
-            pt = self._aead().decrypt(self._nonce(), ciphertext, aad)
-        except (InvalidTag, ValueError):
-            raise OpenError() from None
-        self.seq += 1
-        return pt
-
     def export(self, exporter_context: bytes, length: int) -> bytes:
+        nh = _KDF[self.suite.kdf_id]().digest_size
+        if not isinstance(length, int) or not 0 <= length <= 255 * nh:
+            raise ValueError(f"export length must be 0..{255 * nh}")
         return _lexpand(self.suite, self.exporter_secret, b"sec", exporter_context, length)
 
 
-def key_schedule(s: HPKESuite, shared_secret: bytes, info: bytes) -> Context:
+class SenderContext:
+    """The sending side of an HPKE context: it can only seal and export,
+    so sender and receiver never encrypt under the same key and nonce."""
+
+    __slots__ = ("_s",)
+
+    def __init__(self, secrets: _Secrets) -> None:
+        self._s = secrets
+
+    @property
+    def suite(self) -> HPKESuite:
+        return self._s.suite
+
+    def __repr__(self) -> str:
+        return f"hpke.SenderContext({self._s.suite!r}, <secret>)"
+
+    def seal(self, plaintext: bytes, aad: bytes = b"") -> bytes:
+        ct = self._s.aead().encrypt(self._s.nonce(), plaintext, aad)
+        self._s.seq += 1
+        return ct
+
+    def export(self, exporter_context: bytes, length: int) -> bytes:
+        return self._s.export(exporter_context, length)
+
+
+class ReceiverContext:
+    """The receiving side of an HPKE context: it can only open and export.
+    Messages must be opened in the order they were sealed."""
+
+    __slots__ = ("_s",)
+
+    def __init__(self, secrets: _Secrets) -> None:
+        self._s = secrets
+
+    @property
+    def suite(self) -> HPKESuite:
+        return self._s.suite
+
+    def __repr__(self) -> str:
+        return f"hpke.ReceiverContext({self._s.suite!r}, <secret>)"
+
+    def open(self, ciphertext: bytes, aad: bytes = b"") -> bytes:
+        try:
+            pt = self._s.aead().decrypt(self._s.nonce(), ciphertext, aad)
+        except (InvalidTag, ValueError, OverflowError):
+            raise OpenError() from None
+        self._s.seq += 1
+        return pt
+
+    def export(self, exporter_context: bytes, length: int) -> bytes:
+        return self._s.export(exporter_context, length)
+
+
+def _schedule(s: HPKESuite, shared_secret: bytes, info: bytes) -> _Secrets:
     _check(s)
     psk_id_hash = _lextract(s, b"", b"psk_id_hash", b"")
     info_hash = _lextract(s, b"", b"info_hash", info)
@@ -141,7 +187,7 @@ def key_schedule(s: HPKESuite, shared_secret: bytes, info: bytes) -> Context:
         _, nk, nn = _AEAD[s.aead_id]
         key = _lexpand(s, secret, b"key", ksc, nk)
         nonce = _lexpand(s, secret, b"base_nonce", ksc, nn)
-    return Context(s, key, nonce, _lexpand(s, secret, b"exp", ksc, nh))
+    return _Secrets(s, key, nonce, _lexpand(s, secret, b"exp", ksc, nh))
 
 
 def _suite_for(key, suite: HPKESuite | None) -> HPKESuite:
@@ -152,17 +198,17 @@ def _suite_for(key, suite: HPKESuite | None) -> HPKESuite:
 
 
 def setup_sender(pk: kem.PublicKey, info: bytes = b"",
-                 suite: HPKESuite | None = None) -> tuple[bytes, Context]:
+                 suite: HPKESuite | None = None) -> tuple[bytes, SenderContext]:
     """Return ``(enc, context)``. Send ``enc`` to the receiver."""
     if not isinstance(pk, kem.PublicKey):
         raise TypeError("setup_sender needs a Kagi kem.PublicKey")
     s = _suite_for(pk, suite)
     ss, enc = kem.encapsulate_raw(pk.raw, pk.suite)
-    return enc, key_schedule(s, ss, info)
+    return enc, SenderContext(_schedule(s, ss, info))
 
 
 def setup_receiver(sk: kem.PrivateKey, enc: bytes, info: bytes = b"",
-                   suite: HPKESuite | None = None) -> Context:
+                   suite: HPKESuite | None = None) -> ReceiverContext:
     if not isinstance(sk, kem.PrivateKey):
         raise TypeError("setup_receiver needs a Kagi kem.PrivateKey")
     s = _suite_for(sk, suite)
@@ -170,7 +216,7 @@ def setup_receiver(sk: kem.PrivateKey, enc: bytes, info: bytes = b"",
         ss = kem.decapsulate_raw(sk.seed, enc, sk.suite)
     except Exception:
         raise OpenError() from None
-    return key_schedule(s, ss, info)
+    return ReceiverContext(_schedule(s, ss, info))
 
 
 def seal(pk: kem.PublicKey, plaintext: bytes, info: bytes = b"", aad: bytes = b"",
@@ -194,4 +240,8 @@ def send_export(pk: kem.PublicKey, info: bytes, exporter_context: bytes, length:
 
 def receive_export(sk: kem.PrivateKey, enc: bytes, info: bytes, exporter_context: bytes,
                    length: int = 32, suite: HPKESuite | None = None) -> bytes:
-    return setup_receiver(sk, enc, info, suite).export(exporter_context, length)
+    ctx = setup_receiver(sk, enc, info, suite)
+    try:
+        return ctx.export(exporter_context, length)
+    except ValueError:
+        raise OpenError() from None

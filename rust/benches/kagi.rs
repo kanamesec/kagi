@@ -17,9 +17,9 @@ fn hpke_benches(c: &mut Criterion) {
         ("L5 MLKEM1024-P384", hpke::LEVEL5),
     ] {
         g.bench_function(format!("{name}/keygen"), |b| {
-            b.iter(|| black_box(kem::keygen(s.kem)))
+            b.iter(|| black_box(kem::keygen(s.kem())))
         });
-        let (pk, sk) = kem::keygen(s.kem);
+        let (pk, sk) = kem::keygen(s.kem());
         g.bench_function(format!("{name}/seal"), |b| {
             b.iter(|| black_box(hpke::seal(&pk, MSG, INFO, b"", s).unwrap()))
         });

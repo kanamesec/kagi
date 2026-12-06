@@ -49,7 +49,7 @@ const XWING_LABEL: &[u8] = b"\\.//^\\";
 const P384_LABEL: &[u8] = b"MLKEM1024-P384";
 
 /// A supported hybrid KEM.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Kem {
     /// MLKEM768-X25519 (X-Wing), NIST Level 3.
     XWing,
@@ -263,13 +263,16 @@ pub fn encapsulate_raw(kem: Kem, ek: &[u8]) -> Result<(Zeroizing<[u8; 32]>, Vec<
             let pq = ml_kem::EncapsulationKey::<MlKem1024>::new(&Array::from(a))
                 .map_err(|_| Error::InvalidPublicKey)?;
             let pk_t = p384_parse(ek_t).map_err(|_| Error::InvalidPublicKey)?;
-            let eph = loop {
+            let mut eph = None;
+            for _ in 0..8 {
                 let mut b = Zeroizing::new(FieldBytes::default());
                 getrandom::fill(&mut b[..]).map_err(|_| Error::Rng)?;
                 if let Ok(k) = P384Secret::from_bytes(&b) {
-                    break k;
+                    eph = Some(k);
+                    break;
                 }
-            };
+            }
+            let eph = eph.ok_or(Error::Rng)?;
             let ct_t = p384_element(&eph.public_key());
             let ss_t = p384_dh(&eph, &pk_t);
             let (ct_pq, ss_pq) = pq.encapsulate();
@@ -415,12 +418,27 @@ impl fmt::Debug for PrivateKey {
 }
 
 /// Generate a key pair from the OS RNG.
+///
+/// # Panics
+///
+/// If the operating system RNG fails. Use [`try_keygen`] to handle that as
+/// an error instead.
+#[allow(clippy::expect_used)]
 pub fn keygen(kem: Kem) -> (PublicKey, PrivateKey) {
-    loop {
+    try_keygen(kem).expect("OS RNG failure")
+}
+
+/// Generate a key pair from the OS RNG, returning [`Error::Rng`] if the RNG
+/// fails.
+pub fn try_keygen(kem: Kem) -> Result<(PublicKey, PrivateKey), Error> {
+    // P-384 rejection sampling fails with probability < 2^-192 per seed, so
+    // more than a few attempts means something is wrong with the RNG.
+    for _ in 0..8 {
         let mut seed = Zeroizing::new([0u8; SEED_LEN]);
-        getrandom::fill(&mut seed[..]).expect("OS RNG failure");
+        getrandom::fill(&mut seed[..]).map_err(|_| Error::Rng)?;
         if let Ok(sk) = PrivateKey::from_seed(kem, &seed) {
-            return (sk.pk.clone(), sk);
+            return Ok((sk.pk.clone(), sk));
         }
     }
+    Err(Error::Rng)
 }

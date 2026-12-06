@@ -51,31 +51,33 @@ fn hpke_pq_vectors() {
         assert_eq!(sk.public_key(), &hx(&t["pkRm"])[..]);
         let ss = sk.decapsulate(&hx(&t["enc"])).unwrap();
         assert_eq!(ss.to_vec(), hx(&t["shared_secret"]));
-        let mut ctx = hpke::key_schedule(s, &ss[..], &hx(&t["info"]));
-        assert_eq!(ctx.key(), &hx(&t["key"])[..]);
-        assert_eq!(ctx.base_nonce(), &hx(&t["base_nonce"])[..]);
-        assert_eq!(ctx.exporter_secret(), &hx(&t["exporter_secret"])[..]);
+        #[cfg(feature = "hazmat")]
+        {
+            use hpke::hazmat;
+            let ctx = hazmat::key_schedule(s, &ss[..], &hx(&t["info"])).unwrap();
+            assert_eq!(hazmat::key(&ctx), &hx(&t["key"])[..]);
+            assert_eq!(hazmat::base_nonce(&ctx), &hx(&t["base_nonce"])[..]);
+            assert_eq!(
+                hazmat::exporter_secret(&ctx),
+                &hx(&t["exporter_secret"])[..]
+            );
+        }
+        // Typed API: every encryption and export in the vector.
+        let psk = kem::PrivateKey::from_seed(k, &seed(&t["skRm"])).unwrap();
+        let mut rx = hpke::setup_receiver(&psk, &hx(&t["enc"]), &hx(&t["info"]), s).unwrap();
         for e in t["encryptions"].as_array().unwrap() {
             assert_eq!(
-                ctx.open(&hx(&e["ct"]), &hx(&e["aad"])).unwrap(),
+                rx.open(&hx(&e["ct"]), &hx(&e["aad"])).unwrap(),
                 hx(&e["pt"])
             );
         }
         for e in t["exports"].as_array().unwrap() {
             let l = e["L"].as_u64().unwrap() as usize;
             assert_eq!(
-                ctx.export(&hx(&e["exporter_context"]), l).to_vec(),
+                rx.export(&hx(&e["exporter_context"]), l).unwrap().to_vec(),
                 hx(&e["exported_value"])
             );
         }
-        // Typed API, same vector.
-        let psk = kem::PrivateKey::from_seed(k, &seed(&t["skRm"])).unwrap();
-        let mut rx = hpke::setup_receiver(&psk, &hx(&t["enc"]), &hx(&t["info"]), s).unwrap();
-        let e0 = &t["encryptions"][0];
-        assert_eq!(
-            rx.open(&hx(&e0["ct"]), &hx(&e0["aad"])).unwrap(),
-            hx(&e0["pt"])
-        );
     }
 }
 
@@ -147,16 +149,16 @@ fn kagi_kats_from_python() {
 #[test]
 fn hpke_roundtrip_and_rejections() {
     for s in [hpke::LEVEL3, hpke::LEVEL5] {
-        let (pk, sk) = kem::keygen(s.kem);
-        let (_, other) = kem::keygen(s.kem);
+        let (pk, sk) = kem::keygen(s.kem());
+        let (_, other) = kem::keygen(s.kem());
         let (enc, mut tx) = hpke::setup_sender(&pk, b"info", s).unwrap();
-        assert_eq!(enc.len(), s.kem.ciphertext_len());
+        assert_eq!(enc.len(), s.kem().ciphertext_len());
         let mut rx = hpke::setup_receiver(&sk, &enc, b"info", s).unwrap();
         for i in 0..3u8 {
             let ct = tx.seal(&[i], b"aad").unwrap();
             assert_eq!(rx.open(&ct, b"aad").unwrap(), vec![i]);
         }
-        assert_eq!(tx.export(b"x", 32), rx.export(b"x", 32));
+        assert_eq!(tx.export(b"x", 32).unwrap(), rx.export(b"x", 32).unwrap());
 
         let (enc, ct) = hpke::seal(&pk, b"secret", b"info", b"aad", s).unwrap();
         for i in [0, enc.len() / 2, enc.len() - 1] {
@@ -198,7 +200,7 @@ fn suite_must_match_key_and_export_only_cannot_seal() {
     let (enc, mut tx) = hpke::setup_sender(&pk, b"", s).unwrap();
     assert!(tx.seal(b"m", b"").is_err());
     let rx = hpke::setup_receiver(&sk, &enc, b"", s).unwrap();
-    assert_eq!(tx.export(b"k", 16), rx.export(b"k", 16));
+    assert_eq!(tx.export(b"k", 16).unwrap(), rx.export(b"k", 16).unwrap());
     assert!(Suite::new(Kem::XWing, 9, 1).is_err());
 }
 
@@ -226,4 +228,62 @@ fn secrets_are_redacted_in_debug() {
     assert_eq!(format!("{sk:?}"), "kagi::kem::PrivateKey(XWing, <secret>)");
     let (_, sk) = sign::keygen();
     assert_eq!(format!("{sk:?}"), "kagi::sign::PrivateKey(<secret>)");
+}
+
+#[test]
+fn errors_display_without_detail() {
+    use kagi::Error;
+    for e in [
+        Error::InvalidPublicKey,
+        Error::InvalidPrivateKey,
+        Error::InvalidEncoding,
+        Error::InvalidRecipientKey,
+        Error::Rng,
+        Error::InvalidLength,
+        Error::FaultDetected,
+    ] {
+        let s = e.to_string();
+        assert!(!s.is_empty());
+        let _: &dyn std::error::Error = &e;
+    }
+    assert_eq!(hpke::OpenError.to_string(), "HPKE open failed");
+}
+
+#[test]
+fn suite_validation_and_export_only() {
+    assert!(Suite::new(Kem::XWing, 0x9999, hpke::AES_128_GCM).is_err());
+    assert!(Suite::new(Kem::XWing, hpke::HKDF_SHA256, 0x9999).is_err());
+    let s = Suite::new(Kem::XWing, hpke::HKDF_SHA256, hpke::EXPORT_ONLY).unwrap();
+    assert_eq!(
+        (s.kem(), s.kdf(), s.aead(), s.max_export_len()),
+        (Kem::XWing, 1, 0xFFFF, 255 * 32)
+    );
+    let (pk, sk) = kem::keygen(Kem::XWing);
+    let (enc, mut tx) = hpke::setup_sender(&pk, b"i", s).unwrap();
+    assert!(tx.seal(b"x", b"").is_err());
+    assert_eq!(tx.suite(), s);
+    let rx = hpke::setup_receiver(&sk, &enc, b"i", s).unwrap();
+    assert_eq!(rx.suite(), s);
+    assert_eq!(
+        tx.export(b"c", 64).unwrap().to_vec(),
+        rx.export(b"c", 64).unwrap().to_vec()
+    );
+    assert!(tx.export(b"c", 255 * 32 + 1).is_err());
+    assert!(format!("{tx:?}").contains("<secret>") && format!("{rx:?}").contains("<secret>"));
+    // Suite mismatch with the key's KEM.
+    assert!(hpke::setup_sender(&pk, b"", hpke::LEVEL5).is_err());
+    assert!(hpke::setup_receiver(&sk, &enc, b"", hpke::LEVEL5).is_err());
+}
+
+#[test]
+fn try_keygen_and_dna_fingerprint() {
+    let (pk, sk) = kem::try_keygen(Kem::MlKem1024P384).unwrap();
+    assert_eq!(sk.public_key(), &pk);
+    let (spk, ssk) = sign::try_keygen().unwrap();
+    assert_eq!(ssk.public_key(), &spk);
+    let f = kagi::dna::fingerprint(b"abc", 8);
+    assert_eq!(f, kagi::dna::fingerprint(b"abc", 8));
+    assert_ne!(f, kagi::dna::fingerprint(b"abd", 8));
+    assert!(f.chars().all(|c| "ACGT-\n".contains(c)));
+    assert!(!kagi::dna::codons(b"hello world", 4).is_empty());
 }
