@@ -26,7 +26,7 @@ jobs:
       matrix:
         target: [decode_keys, hpke_open, hpke_roundtrip, kem_decapsulate, sign_verify]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@nightly
       - run: cargo install cargo-fuzz --locked
       - uses: actions/cache@v4
@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Run (shared runners are noisy; treat |t| > 4.5 as "investigate on dedicated hardware")
         working-directory: rust/ct
