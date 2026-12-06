@@ -1,15 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Mohammad Saad
-"""Rasen v2: hybrid KEMs, HPKE, RFC 10073 composites, suite negotiation."""
+"""Kagi: hybrid KEMs, HPKE, RFC 10073 composites, suite negotiation."""
 
 import json
 from pathlib import Path
 
 import pytest
 
-from rasen import kem as kem_v1
-from rasen import sign as sign_v1
-from rasen.v2 import hpke, kem, sign, suites
+from kagi import hpke, kem, sign, suites
 
 VEC = Path(__file__).parent / "vectors"
 
@@ -64,9 +62,9 @@ def test_composite_rfc10073_vectors(v):
     assert not sign.verify_raw(pk, m + b"x", bytes.fromhex(v["s"]), b"", sid)
 
 
-# --- Rasen v2 KATs (typed framing, shared with Rust) ---------------------------
+# --- Kagi KATs (typed framing, shared with Rust) ---------------------------
 
-KAT = load("rasen_v2_kat.json")
+KAT = load("kagi_kat.json")
 
 
 @pytest.mark.parametrize("v", KAT["kem"], ids=lambda v: v["name"])
@@ -187,18 +185,6 @@ def test_signature_suite_relabel_fails():
     sig = bytearray(sign.sign(sk1, b"m"))
     sig[4] = 2
     assert not sign.verify(pk1, b"m", bytes(sig))
-
-
-def test_v1_and_v2_encodings_do_not_cross_parse():
-    pk1, _ = kem_v1.keygen()
-    with pytest.raises(ValueError):
-        kem.PublicKey.decode(pk1.encoded())
-    pk2, _ = kem.keygen()
-    with pytest.raises(ValueError):
-        kem_v1.RasenPublicKey.decode(pk2.encoded())
-    spk1, _ = sign_v1.keygen()
-    with pytest.raises(ValueError):
-        sign.PublicKey.decode(spk1.encoded())
 
 
 def test_private_key_repr_is_redacted():

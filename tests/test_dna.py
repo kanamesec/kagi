@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Mohammad Saad
-from rasen import dna
+from kagi import dna
 
 
 def test_roundtrip():

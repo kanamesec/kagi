@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Mohammad Saad
-"""Rasen v2 signatures: RFC 10073 composite ML-DSA, byte-exact.
+"""Kagi signatures: RFC 10073 composite ML-DSA, byte-exact.
 
 ::
 
@@ -22,9 +22,9 @@ Suite  Label                      PH           pk      sk       sig
 
 ``tests/vectors/composite_rfc10073.json`` holds the LAMPS WG vectors for both.
 
-Rasen frames each raw value as ``magic || sid || raw`` with the magics
-``R2SP`` (public key), ``R2SS`` (private key) and ``R2SG`` (signature), so a
-v1 and a v2 encoding never parse as each other. :func:`verify` returns a
+Kagi frames each raw value as ``magic || sid || raw`` with the magics
+``R2SP`` (public key), ``R2SS`` (private key) and ``R2SG`` (signature), kept from the
+Rasen v2 preview so existing encodings stay valid. :func:`verify` returns a
 bool and never raises on a bad signature. ``ctx`` is at most 255 bytes.
 """
 
@@ -37,7 +37,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization as _ser
 from cryptography.hazmat.primitives.asymmetric import ed448, ed25519, mldsa
 
-from .. import dna
+from . import dna
 from .suites import SignatureSuite, sign_suite
 
 PREFIX = b"CompositeAlgorithmSignatures2025"
@@ -110,11 +110,11 @@ def verify_raw(pk: bytes, message: bytes, sig: bytes, ctx: bytes = b"",
     return True
 
 
-# --- Rasen framing ----------------------------------------------------------
+# --- Kagi framing - ----------------------------------------------------------
 
 def _decode(blob: bytes, magic: bytes) -> tuple[SignatureSuite, bytes]:
     if len(blob) < 5 or blob[:4] != magic:
-        raise ValueError("bad Rasen v2 signature encoding")
+        raise ValueError("bad Kagi signature encoding")
     return sign_suite(blob[4]), blob[5:]
 
 
@@ -125,7 +125,7 @@ class PublicKey:
 
     def __post_init__(self) -> None:
         if len(self.raw) != self.suite.public_key_len:
-            raise ValueError("bad Rasen v2 signature public key length")
+            raise ValueError("bad Kagi signature public key length")
         _, MP, pkl, _, _, TP, _ = _P[self.suite.sid]
         MP.from_public_bytes(self.raw[:pkl])
         TP.from_public_bytes(self.raw[pkl:])
@@ -177,7 +177,7 @@ def keygen(suite: SignatureSuite | int = 1) -> tuple[PublicKey, PrivateKey]:
 def sign(sk: PrivateKey, message: bytes, ctx: bytes = b"") -> bytes:
     """Return ``"R2SG" || sid || mldsa_sig || trad_sig``."""
     if not isinstance(sk, PrivateKey):
-        raise TypeError("sign needs a Rasen v2 PrivateKey")
+        raise TypeError("sign needs a Kagi PrivateKey")
     return SIG_MAGIC + bytes([sk.suite.sid]) + sign_raw(sk.raw, message, ctx, sk.suite)
 
 

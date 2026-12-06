@@ -29,7 +29,7 @@ One deliberate difference from the drafts: an all-zero X25519 output (a
 low-order point from a malicious peer) is rejected. Honest inputs never
 produce it.
 
-Rasen's typed keys (:class:`PublicKey`, :class:`PrivateKey`) wrap the raw
+Kagi's typed keys (:class:`PublicKey`, :class:`PrivateKey`) wrap the raw
 values as ``"R2PK" / "R2SK" || u16(kem_id) || raw`` so a key can never be
 used with the wrong KEM or in the wrong role.
 """
@@ -43,7 +43,7 @@ from dataclasses import dataclass, field
 from cryptography.hazmat.primitives import serialization as _ser
 from cryptography.hazmat.primitives.asymmetric import ec, mlkem, x25519
 
-from .. import dna
+from . import dna
 from .suites import MLKEM1024_P384, XWING, KEMSuite, kem_suite
 
 PK_MAGIC = b"R2PK"
@@ -183,7 +183,7 @@ def _frame(magic: bytes, s: KEMSuite, raw: bytes) -> bytes:
 
 def _unframe(blob: bytes, magic: bytes) -> tuple[KEMSuite, bytes]:
     if len(blob) < 6 or blob[:4] != magic:
-        raise ValueError("bad Rasen v2 KEM key encoding")
+        raise ValueError("bad Kagi KEM key encoding")
     return kem_suite(int.from_bytes(blob[4:6], "big")), blob[6:]
 
 
@@ -197,7 +197,7 @@ class PublicKey:
     def __post_init__(self) -> None:
         s = self.suite
         if len(self.raw) != s.public_key_len:
-            raise ValueError("bad Rasen v2 KEM public key length")
+            raise ValueError("bad Kagi KEM public key length")
         _, MP, npk, _, G = _PARTS[s.kem_id]
         MP.from_public_bytes(self.raw[:npk])
         if G is _P384:

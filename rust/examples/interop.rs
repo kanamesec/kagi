@@ -1,55 +1,64 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Mohammad Saad
-//! Hex-in, JSON-out driver used by `bench/crosscheck_rust.py` to check the
-//! Rust crate against the Python reference in both directions. Test tool
-//! only: it prints private keys to stdout and writes nothing to disk.
+//! Hex-in, JSON-out driver for `bench/crosscheck_rust.py`.
+//! Test tool only: it prints private keys to stdout and writes nothing to
+//! disk.
 //!
 //! ```text
-//! interop kem-keygen
-//! interop kem-encap   <pk> <ctx>
-//! interop kem-decap   <sk> <ct> <ctx>
+//! interop kem-keygen <level 3|5>
+//! interop seal       <pk> <info> <aad> <pt>     (suite = LEVEL3/LEVEL5 for the key)
+//! interop open       <sk> <enc> <ct> <info> <aad>
 //! interop sign-keygen
-//! interop sign        <sk> <msg> <ctx>
-//! interop verify      <pk> <msg> <sig> <ctx>
-//! interop combiner
+//! interop sign       <sk> <msg> <ctx>
+//! interop verify     <pk> <msg> <sig> <ctx>
 //! ```
 
-use rasen::{kem, sign};
+use kagi::{hpke, kem, sign};
 
 fn h(s: &str) -> Vec<u8> {
     hex::decode(s).expect("hex argument")
+}
+
+fn suite(k: kem::Kem) -> hpke::Suite {
+    if k == kem::Kem::XWing {
+        hpke::LEVEL3
+    } else {
+        hpke::LEVEL5
+    }
 }
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let a: Vec<&str> = a.iter().map(String::as_str).collect();
     let out = match a.as_slice() {
-        ["kem-keygen"] => {
-            let (pk, sk) = kem::keygen();
+        ["kem-keygen", level] => {
+            let k = if *level == "5" {
+                kem::Kem::MlKem1024P384
+            } else {
+                kem::Kem::XWing
+            };
+            let (pk, sk) = kem::keygen(k);
             format!(
                 r#"{{"pk":"{}","sk":"{}"}}"#,
                 hex::encode(pk.to_bytes()),
                 hex::encode(&sk.to_bytes()[..])
             )
         }
-        ["kem-pk", sk] => {
-            let sk = kem::PrivateKey::from_bytes(&h(sk)).expect("sk");
-            format!(r#"{{"pk":"{}"}}"#, hex::encode(sk.public_key().to_bytes()))
-        }
-        ["kem-encap", pk, ctx] => {
+        ["seal", pk, info, aad, pt] => {
             let pk = kem::PublicKey::from_bytes(&h(pk)).expect("pk");
-            let (ct, ss) = kem::encapsulate(&pk, &h(ctx)).expect("encap");
+            let (enc, ct) =
+                hpke::seal(&pk, &h(pt), &h(info), &h(aad), suite(pk.kem())).expect("seal");
             format!(
-                r#"{{"ct":"{}","ss":"{}"}}"#,
-                hex::encode(ct.as_bytes()),
-                hex::encode(ss.as_bytes())
+                r#"{{"enc":"{}","ct":"{}"}}"#,
+                hex::encode(enc),
+                hex::encode(ct)
             )
         }
-        ["kem-decap", sk, ct, ctx] => {
+        ["open", sk, enc, ct, info, aad] => {
             let sk = kem::PrivateKey::from_bytes(&h(sk)).expect("sk");
-            match kem::decapsulate(&sk, &h(ct), &h(ctx)) {
-                Ok(ss) => format!(r#"{{"ss":"{}"}}"#, hex::encode(ss.as_bytes())),
-                Err(_) => r#"{"error":"DecapsulationError"}"#.to_string(),
+            match hpke::open(&sk, &h(enc), &h(ct), &h(info), &h(aad), suite(sk.kem())) {
+                Ok(pt) => format!(r#"{{"pt":"{}"}}"#, hex::encode(pt)),
+                Err(_) => r#"{"error":"OpenError"}"#.to_string(),
             }
         }
         ["sign-keygen"] => {
@@ -60,14 +69,10 @@ fn main() {
                 hex::encode(&sk.to_bytes()[..])
             )
         }
-        ["sign-pk", sk] => {
-            let sk = sign::PrivateKey::from_bytes(&h(sk)).expect("sk");
-            format!(r#"{{"pk":"{}"}}"#, hex::encode(sk.public_key().to_bytes()))
-        }
         ["sign", sk, msg, ctx] => {
             let sk = sign::PrivateKey::from_bytes(&h(sk)).expect("sk");
             let sig = sign::sign(&sk, &h(msg), &h(ctx)).expect("sign");
-            format!(r#"{{"sig":"{}"}}"#, hex::encode(sig.as_bytes()))
+            format!(r#"{{"sig":"{}"}}"#, hex::encode(sig))
         }
         ["verify", pk, msg, sig, ctx] => {
             let pk = sign::PublicKey::from_bytes(&h(pk)).expect("pk");

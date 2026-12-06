@@ -1,14 +1,14 @@
-# Rasen Contributor License Agreement (v1.0)
+# Kagi Contributor License Agreement (v1.0)
 
 > **Draft for legal review.** This text has not been reviewed by a lawyer.
 > Have Malaysian counsel review it before the first external contribution is
 > accepted.
 
-Thank you for contributing to Rasen. This agreement lets the project's
-copyright holder keep offering Rasen under both the GNU AGPL-3.0 and a
+Thank you for contributing to Kagi. This agreement lets the project's
+copyright holder keep offering Kagi under both the GNU AGPL-3.0 and a
 commercial licence. "**Kaname**" in this agreement means Mohammad Saad, the
 current copyright holder, and any successor or assignee of Mohammad Saad's rights in
-Rasen, including Kaname Security once it is incorporated. You keep the copyright in your contribution. You give
+Kagi, including Kaname Security once it is incorporated. You keep the copyright in your contribution. You give
 Kaname a licence that is broad enough to do this.
 
 ## 1. Definitions
@@ -17,7 +17,7 @@ Kaname a licence that is broad enough to do this.
   sign for an entity, "You" includes that entity and anything it controls.
 - **"Contribution"** means any code, documentation, test, test vector,
   cryptanalysis, or other material that You intentionally submit to the
-  Rasen project (for example as a pull request, patch, or issue
+  Kagi project (for example as a pull request, patch, or issue
   attachment). It does not include material You clearly mark as
   "Not a Contribution".
 
@@ -36,8 +36,8 @@ You grant Kaname, and recipients of software distributed by Kaname, a
 perpetual, worldwide, non-exclusive, royalty-free, irrevocable patent licence
 to make, have made, use, sell, offer to sell, import, and otherwise transfer
 Your Contributions, for any patent claims You can licence that are
-necessarily infringed by Your Contribution alone or combined with Rasen.
-If You start patent litigation claiming that Rasen or a Contribution
+necessarily infringed by Your Contribution alone or combined with Kagi.
+If You start patent litigation claiming that Kagi or a Contribution
 infringes a patent, the patent licences You received under this agreement end
 on the date that litigation is filed.
 
@@ -54,7 +54,7 @@ on the date that litigation is filed.
 
 ## 5. What Kaname promises
 
-1. Every Contribution that Kaname includes in a public release of Rasen
+1. Every Contribution that Kaname includes in a public release of Kagi
    will also be available under the AGPL-3.0 (or a later version of the GNU
    AGPL) for as long as Kaname distributes that release.
 2. Kaname will credit contributors in the project history and release notes.
@@ -70,7 +70,7 @@ Add this line to the description of your first pull request, using your real
 name and the email address on your commits:
 
 ```
-I have read the Rasen CLA v1.0 (CLA.md) and I agree to it.
+I have read the Kagi CLA v1.0 (CLA.md) and I agree to it.
 Name: <full legal name>   Email: <email>   Date: <YYYY-MM-DD>
 Signing for: <"myself" or the name of your employer/entity>
 ```

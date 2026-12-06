@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: Private security report (implementation bugs)
     url: mailto:hello@kanamesec.com
-    about: For bugs that could expose keys. Design breaks can go in a public Break report.
+    about: For bugs that could expose keys. Spec-conformance questions can go in a public issue.
   - name: Commercial licensing
     url: https://kanamesec.com
     about: For use in closed-source products or services.

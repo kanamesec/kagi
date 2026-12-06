@@ -4,7 +4,7 @@
 //!
 //! **Not a cryptographic primitive.** A 2-bit alphabet (00=A, 01=C, 10=G,
 //! 11=T) and a codon display format, so two people can compare a short
-//! fingerprint by eye. Matches `rasen.dna` in the Python reference.
+//! fingerprint by eye. Matches `kagi.dna` in the Python reference.
 
 const BASES: [char; 4] = ['A', 'C', 'G', 'T'];
 

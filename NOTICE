@@ -1,8 +1,8 @@
-Rasen
+Kagi
 Copyright (C) 2026 Mohammad Saad. All rights reserved where not granted
 by the licence below.
 
-Rasen is developed under the Kaname Security name. Copyright is held by
+Kagi is developed under the Kaname Security name. Copyright is held by
 Mohammad Saad and will be assigned to Kaname Security once the company is
 incorporated.
 
@@ -17,29 +17,21 @@ details.
 
 Commercial licensing
 --------------------
-Rasen is dual-licensed. If you cannot meet the obligations of the AGPL-3.0
-(for example, you want to ship Rasen inside closed-source software or offer
+Kagi is dual-licensed. If you cannot meet the obligations of the AGPL-3.0
+(for example, you want to ship Kagi inside closed-source software or offer
 it as a network service without releasing your source), a commercial licence is
 available from the copyright holder (Kaname Security). See COMMERCIAL.md.
 
 Third-party components
 ----------------------
-This project calls OpenSSL 3.5+ for ML-KEM, ML-DSA, X25519, Ed25519 and
-SHA3-256. OpenSSL is not distributed with this repository. It is licensed
-under the Apache License 2.0: https://www.openssl.org/source/license.html
-
-Optional Python dependencies (installed separately, not distributed here):
-  - sympy (BSD-3-Clause), used only by the KAZ cryptanalysis model
-  - pytest (MIT), matplotlib (PSF-based licence), used for tests and charts
-
-KAZ model
----------
-The KAZ cryptanalysis model (src/rasen/kaz.py) is an independent clean-room
-implementation based on public descriptions and the published attack in IACR
-ePrint 2026/064. It contains no proprietary source code.
+The Python package uses pyca/cryptography (Apache-2.0 OR BSD-3-Clause),
+which links OpenSSL (Apache-2.0). The Rust crate uses RustCrypto and dalek
+crates (Apache-2.0 OR MIT). None of these are distributed in this repository.
+Test vectors in tests/vectors/ come from the IETF/IRTF documents they are
+named after.
 
 Trademarks
 ----------
 The AGPL-3.0 does not grant any right to use the "Kaname Security" name or
-logo. "Rasen" is a project name
+logo. "Kagi" is a project name
 and is not claimed as a standard or certification of any kind.
