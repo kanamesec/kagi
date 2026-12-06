@@ -6,6 +6,18 @@ All notable changes to Kagi are documented here. The format follows
 
 ## [Unreleased]
 
+### Governance and assurance (Phase 4)
+- `docs/threat-model.md`: goals, adversaries (including harvest-now,
+  decrypt-later), mitigations with evidence, residual risks.
+- `docs/fips.md`: proposed FIPS 140-3 module boundary and the gaps to
+  close. Kagi is not validated.
+- `docs/compliance.md`: FIPS 203/204, NIST IR 8547, CNSA 2.0, EU roadmap,
+  SAMA, UAE, BNM RMiT, NACSA, with honest Partial and No cells.
+- `docs/governance.md`: crypto change policy, releases, incident response,
+  algorithm-break plan.
+- `SECURITY.md`: response timelines, CVE process, safe harbour.
+- `audit/README.md`: scope, questions and build steps for an external audit.
+
 ### Supply chain (Phase 3)
 - `cargo-deny` and `cargo-audit` for the crate and the CLI, and `pip-audit`,
   on every PR and nightly. No known advisories today.

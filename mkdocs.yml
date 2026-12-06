@@ -13,3 +13,7 @@ nav:
   - Evaluations: evals.md
   - Key providers: key-providers.md
   - Supply chain: supply-chain.md
+  - Threat model: threat-model.md
+  - FIPS 140-3: fips.md
+  - Compliance: compliance.md
+  - Governance: governance.md

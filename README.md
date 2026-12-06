@@ -117,7 +117,10 @@ Measured results (conformance, coverage, fuzzing, constant-time tests,
 benchmarks, dependency audits) are in [docs/evals.md](docs/evals.md), with
 what they do not show. Hardening choices are in
 [docs/hardening.md](docs/hardening.md) and the release process in
-[docs/supply-chain.md](docs/supply-chain.md). Kagi has not had an
+[docs/supply-chain.md](docs/supply-chain.md). Threats are in
+[docs/threat-model.md](docs/threat-model.md), standards and regulations in
+[docs/compliance.md](docs/compliance.md), and the FIPS 140-3 plan in
+[docs/fips.md](docs/fips.md). Kagi has not had an
 independent audit and is not a FIPS 140-3 validated module.
 
 ## Checks
