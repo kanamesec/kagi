@@ -102,7 +102,7 @@ jobs:
       id-token: write       # Sigstore keyless signing
       attestations: write   # SLSA provenance
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
