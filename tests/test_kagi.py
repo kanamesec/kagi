@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from kagi import hpke, kem, sign, suites
+from kagi import hazmat, hpke, kem, sign, suites
 
 VEC = Path(__file__).parent / "vectors"
 
@@ -33,9 +33,10 @@ def test_hpke_pq_vectors(v):
     ss = kem.decapsulate_raw(seed, bytes.fromhex(v["enc"]), s.kem_id)
     assert ss.hex() == v["shared_secret"]
     assert hpke.suite_id(s).hex() == v["suite_id"]
-    ctx = hpke.key_schedule(s, ss, bytes.fromhex(v["info"]))
-    assert (ctx.key.hex(), ctx.base_nonce.hex(), ctx.exporter_secret.hex()) == (
+    ks = hazmat.key_schedule(s, ss, bytes.fromhex(v["info"]))
+    assert (ks.key.hex(), ks.base_nonce.hex(), ks.exporter_secret.hex()) == (
         v["key"], v["base_nonce"], v["exporter_secret"])
+    ctx = ks.receiver
     for e in v["encryptions"]:
         assert ctx.open(bytes.fromhex(e["ct"]), bytes.fromhex(e["aad"])).hex() == e["pt"]
     for e in v["exports"]:

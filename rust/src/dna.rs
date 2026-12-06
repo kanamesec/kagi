@@ -48,11 +48,8 @@ pub fn decode(dna: &str) -> Option<Vec<u8>> {
 /// Codons (three bases) joined by `-`, `per_line` codons per line.
 pub fn codons(data: &[u8], per_line: usize) -> String {
     let dna = encode(data);
-    let groups: Vec<&str> = dna
-        .as_bytes()
-        .chunks(3)
-        .map(|c| core::str::from_utf8(c).expect("ASCII"))
-        .collect();
+    let chars: Vec<char> = dna.chars().collect();
+    let groups: Vec<String> = chars.chunks(3).map(|c| c.iter().collect()).collect();
     groups
         .chunks(per_line.max(1))
         .map(|line| line.join("-"))

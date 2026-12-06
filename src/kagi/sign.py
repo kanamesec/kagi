@@ -91,7 +91,22 @@ def sign_raw(sk: bytes, message: bytes, ctx: bytes = b"",
         raise ValueError("bad composite private key length")
     MK, _, _, _, TK, _, _ = _P[s.sid]
     mp = message_representative(s, message, ctx)
-    return MK.from_seed_bytes(sk[:32]).sign(mp, s.label) + TK.from_private_bytes(sk[32:]).sign(mp)
+    msk, tsk = MK.from_seed_bytes(sk[:32]), TK.from_private_bytes(sk[32:])
+    sig = msk.sign(mp, s.label) + tsk.sign(mp)
+    # Verify before release: a signature corrupted by a fault is never
+    # returned, which blocks fault attacks on deterministic EdDSA.
+    pub = msk.public_key().public_bytes(*_RAW) + tsk.public_key().public_bytes(*_RAW)
+    if not verify_raw(pub, message, sig, ctx, s):
+        raise FaultDetected()
+    return sig
+
+
+class FaultDetected(RuntimeError):
+    """A freshly made signature failed its own verification and was withheld.
+    Treat this as a hardware fault or an attack in progress."""
+
+    def __init__(self) -> None:
+        super().__init__("fault detected: signature withheld")
 
 
 def verify_raw(pk: bytes, message: bytes, sig: bytes, ctx: bytes = b"",

@@ -16,6 +16,11 @@ pub enum Error {
     InvalidRecipientKey,
     /// The operating system RNG failed, or ML-DSA signing failed.
     Rng,
+    /// A requested output length or input length is out of range.
+    InvalidLength,
+    /// A freshly made signature failed its own verification, so it was
+    /// withheld. Treat this as a hardware fault or an attack in progress.
+    FaultDetected,
 }
 
 impl fmt::Display for Error {
@@ -26,6 +31,8 @@ impl fmt::Display for Error {
             Error::InvalidEncoding => "bad Kagi encoding",
             Error::InvalidRecipientKey => "invalid recipient X25519 public key",
             Error::Rng => "randomness or signing failure",
+            Error::InvalidLength => "length out of range",
+            Error::FaultDetected => "fault detected: signature withheld",
         })
     }
 }

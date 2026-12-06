@@ -25,7 +25,7 @@ use ml_dsa::{
     ExpandedSigningKey, MlDsa65, Signature as DsaSignature, VerifyingKey as DsaVerifyingKey,
 };
 use sha2::{Digest, Sha512};
-use zeroize::{ZeroizeOnDrop, Zeroizing};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::{Error, dna};
 
@@ -199,16 +199,33 @@ impl fmt::Debug for PrivateKey {
 }
 
 /// Generate a key pair from the OS RNG.
+///
+/// # Panics
+///
+/// If the operating system RNG fails. Use [`try_keygen`] to handle that as
+/// an error instead.
+#[allow(clippy::expect_used)]
 pub fn keygen() -> (PublicKey, PrivateKey) {
+    try_keygen().expect("OS RNG failure")
+}
+
+/// Generate a key pair from the OS RNG, returning [`Error::Rng`] if the RNG
+/// fails.
+pub fn try_keygen() -> Result<(PublicKey, PrivateKey), Error> {
     let mut seed = Zeroizing::new([0u8; 32]);
     let mut ed = Zeroizing::new([0u8; 32]);
-    getrandom::fill(&mut seed[..]).expect("OS RNG failure");
-    getrandom::fill(&mut ed[..]).expect("OS RNG failure");
+    getrandom::fill(&mut seed[..]).map_err(|_| Error::Rng)?;
+    getrandom::fill(&mut ed[..]).map_err(|_| Error::Rng)?;
     let sk = PrivateKey::from_seeds(seed, &ed);
-    (sk.pk.clone(), sk)
+    Ok((sk.pk.clone(), sk))
 }
 
 /// Raw RFC 10073 signature (3373 bytes). ML-DSA signing is hedged.
+///
+/// Every signature is verified against the public key before it is
+/// returned. A signature corrupted by a fault (glitch, rowhammer, bad RAM)
+/// is never released, which blocks the fault attacks that recover keys from
+/// faulty deterministic signatures.
 pub fn sign_raw(sk: &PrivateKey, message: &[u8], ctx: &[u8]) -> Result<Vec<u8>, Error> {
     let m = message_representative(message, ctx).ok_or(Error::InvalidEncoding)?;
     let mut rng = getrandom::SysRng;
@@ -220,10 +237,15 @@ pub fn sign_raw(sk: &PrivateKey, message: &[u8], ctx: &[u8]) -> Result<Vec<u8>, 
     let mut out = Vec::with_capacity(RAW_SIGNATURE_LEN);
     out.extend_from_slice(&pq.encode());
     out.extend_from_slice(&cl.to_bytes());
+    if !verify_raw(&sk.pk, message, &out, ctx) {
+        out.zeroize();
+        return Err(Error::FaultDetected);
+    }
     Ok(out)
 }
 
 /// Verify a raw RFC 10073 signature. Both components must verify.
+#[must_use = "a signature check whose result is ignored checks nothing"]
 pub fn verify_raw(pk: &PublicKey, message: &[u8], sig: &[u8], ctx: &[u8]) -> bool {
     if sig.len() != RAW_SIGNATURE_LEN {
         return false;
@@ -252,6 +274,7 @@ pub fn sign(sk: &PrivateKey, message: &[u8], ctx: &[u8]) -> Result<Vec<u8>, Erro
 }
 
 /// Verify a framed signature. Never panics on bad input.
+#[must_use = "a signature check whose result is ignored checks nothing"]
 pub fn verify(pk: &PublicKey, message: &[u8], sig: &[u8], ctx: &[u8]) -> bool {
     sig.len() == 5 + RAW_SIGNATURE_LEN
         && &sig[..4] == SIG_MAGIC

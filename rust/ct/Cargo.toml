@@ -1,0 +1,17 @@
+[package]
+name = "kagi-ct"
+version = "0.0.0"
+publish = false
+edition = "2024"
+description = "dudect-style constant-time leakage tests for Kagi"
+
+[dependencies]
+kagi = { path = ".." }
+dudect-bencher = "0.6"
+rand = "0.8"
+
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = 1

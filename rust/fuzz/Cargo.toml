@@ -1,0 +1,53 @@
+[package]
+name = "kagi-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+kagi = { path = "..", features = ["hazmat"] }
+
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "decode_keys"
+path = "fuzz_targets/decode_keys.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hpke_open"
+path = "fuzz_targets/hpke_open.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hpke_roundtrip"
+path = "fuzz_targets/hpke_roundtrip.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "kem_decapsulate"
+path = "fuzz_targets/kem_decapsulate.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sign_verify"
+path = "fuzz_targets/sign_verify.rs"
+test = false
+doc = false
+bench = false
