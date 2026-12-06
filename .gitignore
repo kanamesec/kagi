@@ -7,3 +7,7 @@ dist/
 site/
 .venv/
 rust/target/
+.coverage
+coverage*.xml
+*.lcov
+.hypothesis/
