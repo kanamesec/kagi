@@ -50,20 +50,32 @@ pub const SIG_MAGIC: &[u8; 4] = b"R2SG";
 
 /// RFC 10073 message representative `M'`. `None` if `ctx` exceeds 255 bytes.
 pub fn message_representative(message: &[u8], ctx: &[u8]) -> Option<Vec<u8>> {
+    message_representative_from_digest(&prehash(message), ctx)
+}
+
+/// `SHA-512(M)`, the RFC 10073 pre-hash for this suite. Hash a large file
+/// in pieces with any SHA-512 implementation and pass the digest to
+/// [`sign_digest_with`] / [`verify_digest`].
+pub fn prehash(message: &[u8]) -> [u8; 64] {
+    Sha512::digest(message).into()
+}
+
+/// `M'` from a pre-computed `SHA-512(M)`.
+pub fn message_representative_from_digest(digest: &[u8; 64], ctx: &[u8]) -> Option<Vec<u8>> {
     let n = u8::try_from(ctx.len()).ok()?;
     let mut m = Vec::with_capacity(PREFIX.len() + LABEL.len() + 1 + ctx.len() + 64);
     m.extend_from_slice(PREFIX);
     m.extend_from_slice(LABEL);
     m.push(n);
     m.extend_from_slice(ctx);
-    m.extend_from_slice(&Sha512::digest(message));
+    m.extend_from_slice(digest);
     Some(m)
 }
 
 /// Composite public key.
 #[derive(Clone)]
 pub struct PublicKey {
-    mldsa: DsaVerifyingKey<MlDsa65>,
+    pub(crate) mldsa: DsaVerifyingKey<MlDsa65>,
     ed: EdVerifyingKey,
     raw: Box<[u8; RAW_PUBLIC_KEY_LEN]>,
 }
@@ -128,9 +140,9 @@ impl fmt::Debug for PublicKey {
 
 /// Composite private key. Zeroized on drop.
 pub struct PrivateKey {
-    mldsa: ExpandedSigningKey<MlDsa65>,
+    pub(crate) mldsa: ExpandedSigningKey<MlDsa65>,
     seed: Zeroizing<[u8; 32]>,
-    ed: EdSigningKey,
+    pub(crate) ed: EdSigningKey,
     pk: PublicKey,
 }
 
@@ -247,10 +259,14 @@ pub fn sign_raw(sk: &PrivateKey, message: &[u8], ctx: &[u8]) -> Result<Vec<u8>, 
 /// Verify a raw RFC 10073 signature. Both components must verify.
 #[must_use = "a signature check whose result is ignored checks nothing"]
 pub fn verify_raw(pk: &PublicKey, message: &[u8], sig: &[u8], ctx: &[u8]) -> bool {
+    verify_raw_digest(pk, &prehash(message), sig, ctx)
+}
+
+fn verify_raw_digest(pk: &PublicKey, digest: &[u8; 64], sig: &[u8], ctx: &[u8]) -> bool {
     if sig.len() != RAW_SIGNATURE_LEN {
         return false;
     }
-    let Some(m) = message_representative(message, ctx) else {
+    let Some(m) = message_representative_from_digest(digest, ctx) else {
         return false;
     };
     let Some(pq) = DsaSignature::<MlDsa65>::try_from(&sig[..3309]).ok() else {
@@ -262,6 +278,78 @@ pub fn verify_raw(pk: &PublicKey, message: &[u8], sig: &[u8], ctx: &[u8]) -> boo
     let pq_ok = pk.mldsa.verify_with_context(&m, LABEL, &pq);
     let cl_ok = pk.ed.verify_strict(&m, &cl).is_ok();
     pq_ok & cl_ok
+}
+
+/// FIPS 204 external μ for the ML-DSA half of an RFC 10073 signature:
+/// `μ = SHAKE256(SHAKE256(pk_mldsa, 64) || 0x00 || u8(len(Label)) || Label || M', 64)`.
+///
+/// This is what an HSM or KMS that signs "external μ" (for example AWS KMS
+/// `MessageType=EXTERNAL_MU`) needs, so the RFC 10073 label goes in as the
+/// ML-DSA context and the private key never leaves the device.
+pub fn external_mu(pk: &PublicKey, message: &[u8], ctx: &[u8]) -> Result<[u8; 64], Error> {
+    external_mu_from_digest(pk, &prehash(message), ctx)
+}
+
+/// [`external_mu`] from a pre-computed `SHA-512(M)`.
+pub fn external_mu_from_digest(
+    pk: &PublicKey,
+    digest: &[u8; 64],
+    ctx: &[u8],
+) -> Result<[u8; 64], Error> {
+    let m = message_representative_from_digest(digest, ctx).ok_or(Error::InvalidLength)?;
+    let mu = pk
+        .mldsa
+        .compute_mu(
+            |h| {
+                shake::Update::update(h, &m);
+                Ok(())
+            },
+            LABEL,
+        )
+        .map_err(|_| Error::InvalidLength)?;
+    let mut out = [0u8; 64];
+    out.copy_from_slice(&mu);
+    Ok(out)
+}
+
+/// Sign with any [`crate::provider::CompositeSigner`] (a software key, an
+/// HSM, a KMS) and frame the result. The signature is verified against the
+/// signer's public key before it is returned.
+pub fn sign_with<S: crate::provider::CompositeSigner + ?Sized>(
+    signer: &S,
+    message: &[u8],
+    ctx: &[u8],
+) -> Result<Vec<u8>, Error> {
+    sign_digest_with(signer, &prehash(message), ctx)
+}
+
+/// [`sign_with`] over a pre-computed `SHA-512(M)`, for messages too large
+/// to hold in memory. The result verifies with [`verify`] over `M`.
+pub fn sign_digest_with<S: crate::provider::CompositeSigner + ?Sized>(
+    signer: &S,
+    digest: &[u8; 64],
+    ctx: &[u8],
+) -> Result<Vec<u8>, Error> {
+    let pk = signer.public_key();
+    let m = message_representative_from_digest(digest, ctx).ok_or(Error::InvalidLength)?;
+    let mu = external_mu_from_digest(pk, digest, ctx)?;
+    let pq = signer.sign_mldsa_mu(&mu)?;
+    let cl = signer.sign_ed25519(&m)?;
+    if pq.len() != 3309 {
+        return Err(Error::InvalidEncoding);
+    }
+    let mut raw = Vec::with_capacity(RAW_SIGNATURE_LEN);
+    raw.extend_from_slice(&pq);
+    raw.extend_from_slice(&cl);
+    if !verify_raw_digest(pk, digest, &raw, ctx) {
+        raw.zeroize();
+        return Err(Error::FaultDetected);
+    }
+    let mut out = Vec::with_capacity(5 + RAW_SIGNATURE_LEN);
+    out.extend_from_slice(SIG_MAGIC);
+    out.push(SUITE);
+    out.extend_from_slice(&raw);
+    Ok(out)
 }
 
 /// Sign and frame: `"R2SG" || 1 || raw signature` (3378 bytes).
@@ -276,8 +364,14 @@ pub fn sign(sk: &PrivateKey, message: &[u8], ctx: &[u8]) -> Result<Vec<u8>, Erro
 /// Verify a framed signature. Never panics on bad input.
 #[must_use = "a signature check whose result is ignored checks nothing"]
 pub fn verify(pk: &PublicKey, message: &[u8], sig: &[u8], ctx: &[u8]) -> bool {
+    verify_digest(pk, &prehash(message), sig, ctx)
+}
+
+/// [`verify`] over a pre-computed `SHA-512(M)`.
+#[must_use = "a signature check whose result is ignored checks nothing"]
+pub fn verify_digest(pk: &PublicKey, digest: &[u8; 64], sig: &[u8], ctx: &[u8]) -> bool {
     sig.len() == 5 + RAW_SIGNATURE_LEN
         && &sig[..4] == SIG_MAGIC
         && sig[4] == SUITE
-        && verify_raw(pk, message, &sig[5..], ctx)
+        && verify_raw_digest(pk, digest, &sig[5..], ctx)
 }

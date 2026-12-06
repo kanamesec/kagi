@@ -63,6 +63,29 @@ jobs:
       - name: Benchmarks compile
         run: cargo bench --locked --no-run
 
+  cli:
+    name: kagi CLI on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    defaults:
+      run:
+        working-directory: rust/cli
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/cli
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Unit and end-to-end tests
+        run: cargo test --locked
+
   sanitizers:
     name: Rust tests under AddressSanitizer
     runs-on: ubuntu-latest

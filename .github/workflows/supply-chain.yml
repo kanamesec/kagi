@@ -1,0 +1,73 @@
+name: Supply chain
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  rust-deps:
+    name: cargo-deny and cargo-audit (${{ matrix.dir }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [rust, rust/cli]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: ${{ matrix.dir }}/Cargo.toml
+          command: check
+          arguments: --all-features
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install cargo-audit --locked
+      - run: cargo audit --file ${{ matrix.dir }}/Cargo.lock --deny warnings
+
+  python-deps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pip-audit
+      # Audit the dependency tree resolved from pyproject.toml. Auditing the
+      # installed environment instead would fail --strict on kagi itself,
+      # which is not on PyPI.
+      - run: pip-audit --strict .
+
+  reproducible:
+    name: Reproducible build check (CLI, Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build twice from clean trees at the same path and compare
+        # Cargo hashes the absolute path of path dependencies into symbol
+        # names, so reproducibility is defined for a fixed build path
+        # (/tmp/rb here, the workspace path in release.yml).
+        run: |
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) CARGO_INCREMENTAL=0
+          for i in 1 2; do
+            rm -rf /tmp/rb && mkdir -p /tmp/rb
+            git archive HEAD | tar -x -C /tmp/rb
+            (cd /tmp/rb/rust/cli && RUSTFLAGS="--remap-path-prefix=/tmp/rb=/build --remap-path-prefix=$HOME=/home" \
+               cargo build --release --locked)
+            cp /tmp/rb/rust/cli/target/release/kagi /tmp/kagi-$i
+          done
+          sha256sum /tmp/kagi-1 /tmp/kagi-2
+          cmp /tmp/kagi-1 /tmp/kagi-2
+      - name: Python wheel twice
+        run: |
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          python3 -m pip install build
+          python3 -m build --wheel --outdir /tmp/w1
+          python3 -m build --wheel --outdir /tmp/w2
+          sha256sum /tmp/w1/*.whl /tmp/w2/*.whl
+          cmp /tmp/w1/*.whl /tmp/w2/*.whl

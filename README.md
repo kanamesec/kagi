@@ -69,6 +69,23 @@ assert!(sign::verify(&pk, b"hello", &sig, b"app/v1"));
 No OpenSSL, no `unsafe`, no file or network I/O, private keys zeroized on
 drop. See [rust/README.md](rust/README.md).
 
+### Command line
+
+```bash
+cargo install --locked --path rust/cli      # builds the `kagi` binary
+
+kagi keygen --type kem  --out alice          # alice.key (encrypted), alice.pub
+kagi encrypt --to alice.pub --in report.pdf --out report.pdf.kagi
+kagi decrypt --key alice.key --in report.pdf.kagi --out report.pdf
+
+kagi keygen --type sign --out release
+kagi sign   --key release.key --in app.tar.gz --out app.tar.gz.sig
+kagi verify --pub release.pub --in app.tar.gz --sig app.tar.gz.sig
+
+kagi inspect --cbom alice.pub                 # CycloneDX crypto inventory entry
+kagi --profile level5 policy show
+```
+
 ## Sizes
 
 | Suite | Public key | Ciphertext / signature |
@@ -93,6 +110,18 @@ Timings are in [docs/design.md](docs/design.md#speed).
 - **Isn't:** Kaname's own algorithm. That's
   [Rasen](https://github.com/kanamesec/rasen), an experimental research design
   that is open for cryptanalysis and not for production.
+
+## Evidence
+
+Measured results (conformance, coverage, fuzzing, constant-time tests,
+benchmarks, dependency audits) are in [docs/evals.md](docs/evals.md), with
+what they do not show. Hardening choices are in
+[docs/hardening.md](docs/hardening.md) and the release process in
+[docs/supply-chain.md](docs/supply-chain.md). Threats are in
+[docs/threat-model.md](docs/threat-model.md), standards and regulations in
+[docs/compliance.md](docs/compliance.md), and the FIPS 140-3 plan in
+[docs/fips.md](docs/fips.md). Kagi has not had an
+independent audit and is not a FIPS 140-3 validated module.
 
 ## Checks
 
