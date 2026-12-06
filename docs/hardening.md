@@ -41,8 +41,7 @@ The cost is one verification per signature (about 0.14 ms in Rust).
   `ml-dsa`, `p384` and the AEAD crates, and in `x25519-dalek` and
   `ed25519-dalek`, all of which aim to be constant time. `rust/ct/` runs
   dudect-style Welch t-tests on decapsulation (valid against
-  implicitly rejected ciphertexts), the AEAD tag check and private-key
-  decoding. Results and their limits are in [evals.md](evals.md).
+  implicitly rejected ciphertexts) and the AEAD tag check. Results and their limits are in [evals.md](evals.md).
 - **What dudect cannot show.** It finds timing differences at the sample
   sizes it runs; it does not prove their absence, and it does not cover
   power, EM or cache-line attacks by a co-resident process. Those need a

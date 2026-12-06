@@ -9,3 +9,5 @@ theme:
     primary: indigo
 nav:
   - Design: design.md
+  - Hardening: hardening.md
+  - Evaluations: evals.md

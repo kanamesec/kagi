@@ -15,7 +15,7 @@ use dudect_bencher::rand::{Rng, RngCore};
 use dudect_bencher::{BenchRng, Class, CtRunner, ctbench_main};
 use kagi::{hpke, kem};
 
-const N: usize = 20_000;
+const N: usize = 100_000;
 
 fn decap(runner: &mut CtRunner, rng: &mut BenchRng, k: kem::Kem) {
     // Class Left: valid ciphertexts. Class Right: uniformly random
@@ -55,65 +55,47 @@ fn decap_mlkem1024_p384(runner: &mut CtRunner, rng: &mut BenchRng) {
 }
 
 fn hpke_open_tag(runner: &mut CtRunner, rng: &mut BenchRng) {
-    // Class Left: authentic ciphertexts. Class Right: the same with the
-    // last tag byte flipped. AEAD tag checks must not stop early.
+    // Both classes are forgeries, so both take the reject path and the
+    // only difference is where the tag is wrong. Class Left: first tag
+    // byte flipped. Class Right: last tag byte flipped. An early-exit tag
+    // comparison would make Left faster. (Comparing authentic against
+    // forged ciphertexts is not a useful test: accept versus reject is
+    // public, and the accept path does more work by design.)
     let sk = kem::PrivateKey::from_seed(kem::Kem::XWing, &[5u8; 32]).unwrap();
     let pk = sk.public_key().clone();
     let (enc, tx_ct) = {
         let (enc, mut tx) = hpke::setup_sender(&pk, b"ct", hpke::LEVEL3).unwrap();
         (enc, tx.seal(&[0u8; 256], b"").unwrap())
     };
+    let tag_start = tx_ct.len() - 16;
     let mut inputs = Vec::with_capacity(N);
     for _ in 0..N {
         let mut ct = tx_ct.clone();
+        let bit = 1u8 << rng.gen_range(0..8);
         if rng.gen_bool(0.5) {
+            ct[tag_start] ^= bit;
             inputs.push((Class::Left, ct));
         } else {
             let last = ct.len() - 1;
-            ct[last] ^= 1 << rng.gen_range(0..8);
+            ct[last] ^= bit;
             inputs.push((Class::Right, ct));
         }
     }
+    let rx = std::cell::RefCell::new(hpke::setup_receiver(&sk, &enc, b"ct", hpke::LEVEL3).unwrap());
     for (class, ct) in inputs {
-        // A fresh receiver each time so the sequence number is always 0.
-        let rx = std::cell::RefCell::new(
-            hpke::setup_receiver(&sk, &enc, b"ct", hpke::LEVEL3).unwrap(),
-        );
+        // A failed open does not advance the sequence number, so one
+        // receiver serves every sample.
         runner.run_one(class, || {
             let _ = std::hint::black_box(rx.borrow_mut().open(std::hint::black_box(&ct), b""));
         });
     }
 }
 
-fn private_key_decode(runner: &mut CtRunner, rng: &mut BenchRng) {
-    // Class Left: all-zero seed. Class Right: random seeds. Decoding a key
-    // from storage must not leak its value through timing.
-    let mut inputs = Vec::with_capacity(N / 4);
-    let base = kem::PrivateKey::from_seed(kem::Kem::XWing, &[0u8; 32])
-        .unwrap()
-        .to_bytes()
-        .to_vec();
-    for _ in 0..N / 4 {
-        let mut b = base.clone();
-        let class = if rng.gen_bool(0.5) {
-            Class::Left
-        } else {
-            let n = b.len();
-            rng.fill_bytes(&mut b[n - 32..]);
-            Class::Right
-        };
-        inputs.push((class, b));
-    }
-    for (class, b) in inputs {
-        runner.run_one(class, || {
-            let _ = std::hint::black_box(kem::PrivateKey::from_bytes(std::hint::black_box(&b)));
-        });
-    }
-}
+// Key decoding is deliberately not tested with fixed-versus-random seeds:
+// ML-KEM key generation expands its matrix from the public seed rho by
+// rejection sampling, so its run time varies with rho by design (FIPS 203,
+// section 4.2.2). rho is part of the public key, so this variation reveals
+// nothing secret, but it makes a fixed-versus-random test fail every time.
+// docs/evals.md records the measurement.
 
-ctbench_main!(
-    decap_xwing,
-    decap_mlkem1024_p384,
-    hpke_open_tag,
-    private_key_decode
-);
+ctbench_main!(decap_xwing, decap_mlkem1024_p384, hpke_open_tag);
