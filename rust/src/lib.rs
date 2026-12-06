@@ -59,6 +59,7 @@ pub mod dna;
 mod error;
 pub mod hpke;
 pub mod kem;
+pub mod provider;
 pub mod sign;
 
 pub use error::Error;

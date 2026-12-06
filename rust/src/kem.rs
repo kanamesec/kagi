@@ -86,7 +86,7 @@ impl Kem {
             Kem::MlKem1024P384 => P384_LABEL,
         }
     }
-    fn pq_lens(self) -> (usize, usize) {
+    pub(crate) fn pq_lens(self) -> (usize, usize) {
         match self {
             Kem::XWing => (1184, 1088),
             Kem::MlKem1024P384 => (1568, 1568),
@@ -108,7 +108,13 @@ impl Kem {
     }
 }
 
-fn combiner(kem: Kem, ss_pq: &[u8], ss_t: &[u8], ct_t: &[u8], ek_t: &[u8]) -> Zeroizing<[u8; 32]> {
+pub(crate) fn combiner(
+    kem: Kem,
+    ss_pq: &[u8],
+    ss_t: &[u8],
+    ct_t: &[u8],
+    ek_t: &[u8],
+) -> Zeroizing<[u8; 32]> {
     let mut d = Sha3_256::new();
     for part in [ss_pq, ss_t, ct_t, ek_t, kem.label()] {
         Digest::update(&mut d, part);
@@ -206,24 +212,40 @@ impl SecretKey {
         }
         let (npk, nct) = kem.pq_lens();
         let (ct_pq, ct_t) = ct.split_at(nct);
-        let ek_t = &self.ek[npk..];
+        let ss_pq = self.decapsulate_pq(ct_pq)?;
+        let ss_t = self.agree_t(ct_t)?;
+        Ok(combiner(kem, &ss_pq[..], &ss_t, ct_t, &self.ek[npk..]))
+    }
+
+    /// The ML-KEM half alone: `ML-KEM.Decaps(dk_PQ, ct_PQ)`.
+    pub(crate) fn decapsulate_pq(&self, ct_pq: &[u8]) -> Result<Zeroizing<[u8; 32]>, Error> {
+        let mut out = Zeroizing::new([0u8; 32]);
         match &self.inner {
-            Inner::XWing(dk, x) => {
+            Inner::XWing(dk, _) => {
                 let c = KemCt::<MlKem768>::try_from(ct_pq).map_err(|_| Error::InvalidEncoding)?;
-                let ss_pq = Zeroizing::new(dk.decapsulate(&c));
+                out.copy_from_slice(&Zeroizing::new(dk.decapsulate(&c))[..]);
+            }
+            Inner::P384(dk, _) => {
+                let c = KemCt::<MlKem1024>::try_from(ct_pq).map_err(|_| Error::InvalidEncoding)?;
+                out.copy_from_slice(&Zeroizing::new(dk.decapsulate(&c))[..]);
+            }
+        }
+        Ok(out)
+    }
+
+    /// The classical half alone: X25519 (rejecting low-order points) or the
+    /// P-384 ECDH x-coordinate.
+    pub(crate) fn agree_t(&self, ct_t: &[u8]) -> Result<Zeroizing<Vec<u8>>, Error> {
+        match &self.inner {
+            Inner::XWing(_, x) => {
                 let e: [u8; 32] = ct_t.try_into().map_err(|_| Error::InvalidEncoding)?;
                 let ss_t = x.diffie_hellman(&XPublic::from(e));
                 if !ss_t.was_contributory() {
                     return Err(Error::InvalidEncoding);
                 }
-                Ok(combiner(kem, &ss_pq[..], ss_t.as_bytes(), ct_t, ek_t))
+                Ok(Zeroizing::new(ss_t.as_bytes().to_vec()))
             }
-            Inner::P384(dk, t) => {
-                let c = KemCt::<MlKem1024>::try_from(ct_pq).map_err(|_| Error::InvalidEncoding)?;
-                let ss_pq = Zeroizing::new(dk.decapsulate(&c));
-                let ss_t = p384_dh(t, &p384_parse(ct_t)?);
-                Ok(combiner(kem, &ss_pq[..], &ss_t, ct_t, ek_t))
-            }
+            Inner::P384(_, t) => Ok(p384_dh(t, &p384_parse(ct_t)?)),
         }
     }
 }

@@ -408,10 +408,21 @@ pub fn setup_receiver(
     info: &[u8],
     suite: Suite,
 ) -> Result<ReceiverContext, OpenError> {
-    if suite.kem != sk.kem() {
+    setup_receiver_with(sk, enc, info, suite)
+}
+
+/// Set up a receiver whose private key lives in a
+/// [`crate::provider::Decapsulator`] (an HSM, a KMS, or a software key).
+pub fn setup_receiver_with<D: crate::provider::Decapsulator + ?Sized>(
+    dec: &D,
+    enc: &[u8],
+    info: &[u8],
+    suite: Suite,
+) -> Result<ReceiverContext, OpenError> {
+    if suite.kem != dec.public_key().kem() {
         return Err(OpenError);
     }
-    let ss = sk.sk.decapsulate(enc).map_err(|_| OpenError)?;
+    let ss = dec.decapsulate(enc).map_err(|_| OpenError)?;
     schedule(suite, &ss[..], info)
         .map(ReceiverContext)
         .ok_or(OpenError)
