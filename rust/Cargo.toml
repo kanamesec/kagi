@@ -23,6 +23,14 @@ sha3 = "0.12"
 subtle = "2.6"
 zeroize = "1.9"
 getrandom = { version = "0.4", features = ["sys_rng"] }
+# v2 only: SHAKE256 seed expansion (X-Wing) and SHA-512 prehash (RFC 10073).
+shake = { version = "0.1", optional = true }
+sha2 = { version = "0.11", optional = true }
+
+[features]
+default = []
+## Rasen v2 profiles: X-Wing-768 and RFC 10073 composite ML-DSA-65 + Ed25519.
+v2 = ["dep:shake", "dep:sha2"]
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }

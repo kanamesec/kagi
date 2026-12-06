@@ -16,6 +16,19 @@ tracked separately from package versions.
   directions (`bench/crosscheck_rust.py`). Secrets zeroized on drop,
   `#![forbid(unsafe_code)]`, public keys cannot be passed where a private key
   is needed. Criterion benchmarks and CI on stable and MSRV 1.87.
+- **v2 profiles (preview)**, see `docs/v2.md`. v1 wire formats are unchanged.
+  - Python `rasen.v2`: plain X-Wing (`xwing`); the Rasen v2 KEM (`kem`:
+    X-Wing plus context binding and a confirmation tag, `R2PK`/`R2SK`/`R2CT`);
+    RFC 10073 composite signatures (`sign`: ML-DSA-65 + Ed25519 and
+    ML-DSA-87 + Ed448); a suite registry with minimum-level negotiation
+    (`suites`). `XWING-1024-X448` (ML-KEM-1024 + X448) is experimental and
+    opt-in.
+  - Rust `rasen::v2` behind the `v2` cargo feature: X-Wing-768, the Rasen v2
+    KEM and composite ML-DSA-65 + Ed25519.
+  - Official vectors: X-Wing draft (`tests/vectors/xwing_draft.json`) and
+    LAMPS WG RFC 10073 (`tests/vectors/composite_rfc10073.json`), plus
+    shared Rasen v2 KATs (`tests/vectors/rasen_v2_kat.json`).
+  - OpenSSL 3.6.3 speed results for ML-KEM-1024, ML-DSA-87 and Ed448.
 
 ## [0.1.0a1] - 2026-11-30
 

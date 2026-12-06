@@ -11,6 +11,8 @@
 //!   key-confirmation tag.
 //! - [`sign`]: **Rasen-Sign v1**, ML-DSA-65 + Ed25519 over one
 //!   domain-separated message. Both must verify.
+//! - `v2` (cargo feature `v2`): standard X-Wing KEM and RFC 10073
+//!   composite ML-DSA-65 + Ed25519 with stable suite IDs.
 //! - [`dna`]: cosmetic A/C/G/T fingerprints (display only, not a security
 //!   control).
 //!
@@ -62,5 +64,7 @@ pub mod dna;
 mod error;
 pub mod kem;
 pub mod sign;
+#[cfg(feature = "v2")]
+pub mod v2;
 
 pub use error::{DecapsulationError, Error};

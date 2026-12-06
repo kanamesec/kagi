@@ -67,9 +67,13 @@ jobs:
         run: cargo fmt --check
       - name: Clippy
         if: matrix.rust == 'stable'
-        run: cargo clippy --all-targets --locked -- -D warnings
+        run: |
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo clippy --all-targets --locked --features v2 -- -D warnings
       - name: Tests (KATs, behaviour, doc tests)
         run: cargo test --locked
+      - name: Tests with v2 profiles (X-Wing and RFC 10073 vectors)
+        run: cargo test --locked --features v2
       - name: Benchmarks compile
         run: cargo bench --locked --no-run
 
