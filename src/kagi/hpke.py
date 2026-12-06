@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Mohammad Saad
-"""HPKE (RFC 9180) base mode over the Rasen v2 hybrid KEMs.
+"""HPKE (RFC 9180) base mode over the Kagi hybrid KEMs.
 
-This replaces both the v1-style "Rasen layer" and HELIX's custom AES-GCM
-envelope with the IETF standard:
+Kagi uses the IETF standard for public-key encryption, not a custom envelope:
 
   - application context goes in ``info`` (bound into every key),
   - message encryption is HPKE's AEAD (fails closed on any tampering),
@@ -156,7 +155,7 @@ def setup_sender(pk: kem.PublicKey, info: bytes = b"",
                  suite: HPKESuite | None = None) -> tuple[bytes, Context]:
     """Return ``(enc, context)``. Send ``enc`` to the receiver."""
     if not isinstance(pk, kem.PublicKey):
-        raise TypeError("setup_sender needs a Rasen v2 kem.PublicKey")
+        raise TypeError("setup_sender needs a Kagi kem.PublicKey")
     s = _suite_for(pk, suite)
     ss, enc = kem.encapsulate_raw(pk.raw, pk.suite)
     return enc, key_schedule(s, ss, info)
@@ -165,7 +164,7 @@ def setup_sender(pk: kem.PublicKey, info: bytes = b"",
 def setup_receiver(sk: kem.PrivateKey, enc: bytes, info: bytes = b"",
                    suite: HPKESuite | None = None) -> Context:
     if not isinstance(sk, kem.PrivateKey):
-        raise TypeError("setup_receiver needs a Rasen v2 kem.PrivateKey")
+        raise TypeError("setup_receiver needs a Kagi kem.PrivateKey")
     s = _suite_for(sk, suite)
     try:
         ss = kem.decapsulate_raw(sk.seed, enc, sk.suite)

@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Mohammad Saad
-"""Rasen v2 suite registry.
+"""Kagi suite registry.
 
-Rasen v2 does not invent identifiers. KEMs use their IANA HPKE KEM IDs
+Kagi does not invent identifiers. KEMs use their IANA HPKE KEM IDs
 (draft-ietf-hpke-pq), HPKE suites are ``(kem_id, kdf_id, aead_id)`` triples as
 in RFC 9180, and composite signatures carry their RFC 10073 OIDs. Every suite
-here is published by the IETF/IRTF; there are no Rasen-defined suites.
+here is published by the IETF/IRTF; there are no Kagi-defined suites.
 """
 
 from __future__ import annotations
@@ -104,7 +104,7 @@ def sign_suite(sid: int) -> SignatureSuite:
     try:
         return SIGN_SUITES[sid]
     except KeyError:
-        raise UnknownSuite(f"unknown Rasen v2 signature suite {sid}") from None
+        raise UnknownSuite(f"unknown Kagi signature suite {sid}") from None
 
 
 def _best(cands, minimum_level):

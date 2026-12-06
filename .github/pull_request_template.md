@@ -9,6 +9,6 @@
 - [ ] Docs updated if behaviour or claims changed
 
 <!-- CLA signature (first contribution only):
-I have read the Rasen CLA v1.0 (CLA.md) and I agree to it.
+I have read the Kagi CLA v1.0 (CLA.md) and I agree to it.
 Name:   Email:   Date:   Signing for:
 -->

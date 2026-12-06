@@ -4,11 +4,9 @@ cd "$(dirname "$0")/.."
 
 export PYTHONPATH=src
 pytest -q
-python3 bench/bench_kaz.py --trials 31
-make -C c
-python3 bench/crosscheck.py
-./c/rasen_bench --iters 3000 | tee bench/results/rasen_bench.json
-openssl speed -kem-algorithms -seconds 3 ML-KEM-768 | tee bench/results/openssl_speed_kem.txt
-openssl speed -signature-algorithms -seconds 3 ML-DSA-65 | tee bench/results/openssl_speed_sig.txt
-python3 bench/plot.py
+cargo test --locked --manifest-path rust/Cargo.toml
+cargo build --release --locked --manifest-path rust/Cargo.toml --example interop
+python3 bench/crosscheck_rust.py --rounds 25
+openssl speed -kem-algorithms -seconds 3 ML-KEM-768 ML-KEM-1024 | tee bench/results/openssl_speed_kem.txt
+openssl speed -signature-algorithms -seconds 3 ML-DSA-65 ML-DSA-87 | tee bench/results/openssl_speed_sig.txt
 echo "done"

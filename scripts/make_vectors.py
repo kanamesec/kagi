@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Mohammad Saad
-"""Generate known-answer test vectors (tests/vectors/rasen_kat.json).
+"""Generate Kagi known-answer vectors (tests/vectors/kagi_kat.json).
 
-Keys are derived from fixed seeds. ML-KEM encapsulation and ML-DSA signing are
+Keys come from fixed seeds. HPKE encapsulation and ML-DSA signing are
 randomized, so the ciphertext and signature are generated once and stored;
-the tests then check that decapsulation and verification reproduce the stored
-results. Re-running this script produces a new, equally valid file.
+the Python and Rust tests check that opening and verification reproduce them.
+These cover Kagi's typed key framing; the primitives themselves are checked
+against the official X-Wing, HPKE-PQ and RFC 10073 vectors.
 """
 import hashlib
 import json
@@ -16,42 +17,40 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from rasen import kem, sign  # noqa: E402
+from kagi import hpke, kem, sign, suites  # noqa: E402
 
 
 def seed(label: str, n: int) -> bytes:
-    return hashlib.shake_256(b"RASEN-KAT/" + label.encode()).digest(n)
+    return hashlib.shake_256(b"RASEN-V2-KAT/" + label.encode()).digest(n)
 
 
 def main() -> None:
-    kem_sk = kem.RasenPrivateKey.decode(kem.SK_MAGIC + seed("kem-mlkem", 64) + seed("kem-x25519", 32))
-    ctx = b"RASEN-KAT-context"
-    enc = kem.encapsulate(kem_sk.public_key(), ctx)
-
-    sig_sk = sign.RasenPrivateKey.decode(sign.SK_MAGIC + seed("sig-mldsa", 32) + seed("sig-ed25519", 32))
-    msg = b"RASEN-KAT message"
-    sig = sign.sign(sig_sk, msg, ctx).signature
-
-    out = {
-        "note": "Rasen-768 v1 and Rasen-Sign v1 known-answer vectors. Hex encoded.",
-        "kem": {
-            "private_key": kem_sk.encoded().hex(),
-            "public_key": kem_sk.public_key().encoded().hex(),
-            "context": ctx.hex(),
-            "ciphertext": enc.ciphertext.encoded().hex(),
-            "shared_secret": enc.shared_secret.hex(),
-        },
-        "sign": {
-            "private_key": sig_sk.encoded().hex(),
-            "public_key": sig_sk.public_key().encoded().hex(),
+    out = {"kem": [], "sign": []}
+    ctx = b"RASEN-V2-KAT-context"
+    msg = b"Kagi known-answer test message"
+    for hs in (suites.HPKE_LEVEL3, suites.HPKE_LEVEL5):
+        s = hs.kem
+        sk = kem.PrivateKey(s, seed(f"kem-{s.kem_id}", s.seed_len))
+        enc, ct = hpke.seal(sk.public_key(), msg, info=ctx, aad=b"aad", suite=hs)
+        out["kem"].append({
+            "kem_id": s.kem_id, "kdf_id": hs.kdf_id, "aead_id": hs.aead_id, "name": s.name,
+            "private_key": sk.encoded().hex(),
+            "public_key": sk.public_key().encoded().hex(),
+            "info": ctx.hex(), "aad": b"aad".hex(), "plaintext": msg.hex(),
+            "enc": enc.hex(), "ciphertext": ct.hex(),
+        })
+    for sid, s in suites.SIGN_SUITES.items():
+        sk = sign.PrivateKey(s, seed(f"sign-{sid}", s.private_key_len))
+        out["sign"].append({
+            "suite": sid, "name": s.name,
+            "private_key": sk.encoded().hex(),
+            "public_key": sk.public_key().encoded().hex(),
             "context": ctx.hex(),
             "message": msg.hex(),
-            "signed_message": sign.signed_message(sig_sk.public_key().key_hash(), ctx, msg).hex(),
-            "signature": sig.encoded().hex(),
-        },
-    }
-    path = ROOT / "tests" / "vectors" / "rasen_kat.json"
-    path.write_text(json.dumps(out, indent=2) + "\n")
+            "signature": sign.sign(sk, msg, ctx).hex(),
+        })
+    path = ROOT / "tests" / "vectors" / "kagi_kat.json"
+    path.write_text(json.dumps(out, indent=1) + "\n")
     print(f"wrote {path}")
 
 

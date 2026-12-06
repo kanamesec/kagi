@@ -1,12 +1,12 @@
-# Licensing Rasen
+# Licensing Kagi
 
-Rasen is **dual-licensed**.
+Kagi is **dual-licensed**.
 
 ## Free: GNU AGPL-3.0
 
-You can use, study, modify and share Rasen under the
+You can use, study, modify and share Kagi under the
 [GNU Affero General Public License v3.0](LICENSE). In short, if you
-distribute Rasen, or software that includes it, or let users interact with
+distribute Kagi, or software that includes it, or let users interact with
 a modified version over a network, you must make the complete corresponding
 source code of that software available under the AGPL-3.0.
 
@@ -27,10 +27,10 @@ Contact **hello@kanamesec.com** with your use case.
 
 ## Before you buy, or deploy at all
 
-Rasen is **experimental research code**. It has no formal proof, no
-third-party audit, and no side-channel evaluation, and it is not FIPS 140-3
-validated. A commercial licence changes the legal terms, **not** the security
-status. Do not use Rasen to protect real data until it has had public
-cryptanalysis and an independent audit. If you need post-quantum protection in
-production today, use ML-KEM and ML-DSA from a validated module; Kaname can
-help with that too.
+Kagi implements IETF/IRTF standards and passes their official test vectors in
+Python and Rust, but it is **pre-release**: no third-party audit, no
+side-channel evaluation, and not FIPS 140-3 validated. A commercial licence
+changes the legal terms, **not** the security status. If you need a
+FIPS-validated module today, use ML-KEM and ML-DSA from a validated provider
+(for example OpenSSL 3.5+ with a validated FIPS provider, or your HSM vendor);
+Kagi's suite IDs and wire formats are designed so you can move between them.

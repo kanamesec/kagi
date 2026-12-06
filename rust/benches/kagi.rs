@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Mohammad Saad
-//! Criterion benchmarks for Rasen v2: HPKE at Level 3 and Level 5, and the
-//! RFC 10073 composite signature. Run with `cargo bench --features v2 --bench v2`.
+//! Criterion benchmarks for Kagi: HPKE at Level 3 and Level 5, and the
+//! RFC 10073 composite signature. Run with `cargo bench --bench kagi`.
 
 use criterion::{Criterion, criterion_group, criterion_main};
-use rasen::v2::{hpke, kem, sign};
+use kagi::{hpke, kem, sign};
 use std::hint::black_box;
 
-const INFO: &[u8] = b"bench/v2";
-const MSG: &[u8] = b"Rasen benchmark message, 64 bytes long ......................!";
+const INFO: &[u8] = b"bench/kagi";
+const MSG: &[u8] = b"Kagi benchmark message, 64 bytes long .......................!";
 
 fn hpke_benches(c: &mut Criterion) {
-    let mut g = c.benchmark_group("v2-hpke");
+    let mut g = c.benchmark_group("hpke");
     for (name, s) in [
         ("L3 X-Wing", hpke::LEVEL3),
         ("L5 MLKEM1024-P384", hpke::LEVEL5),
@@ -32,7 +32,7 @@ fn hpke_benches(c: &mut Criterion) {
 }
 
 fn sign_benches(c: &mut Criterion) {
-    let mut g = c.benchmark_group("v2-sign");
+    let mut g = c.benchmark_group("sign");
     g.bench_function("MLDSA65-Ed25519/keygen", |b| {
         b.iter(|| black_box(sign::keygen()))
     });

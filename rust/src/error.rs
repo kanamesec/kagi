@@ -21,9 +21,9 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Error::InvalidPublicKey => "bad Rasen public key",
-            Error::InvalidPrivateKey => "bad Rasen private key",
-            Error::InvalidEncoding => "bad Rasen encoding",
+            Error::InvalidPublicKey => "bad Kagi public key",
+            Error::InvalidPrivateKey => "bad Kagi private key",
+            Error::InvalidEncoding => "bad Kagi encoding",
             Error::InvalidRecipientKey => "invalid recipient X25519 public key",
             Error::Rng => "randomness or signing failure",
         })
@@ -31,15 +31,3 @@ impl fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
-
-/// Every Rasen-768 decapsulation failure, with no further detail.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct DecapsulationError;
-
-impl fmt::Display for DecapsulationError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Rasen-768 decapsulation failed")
-    }
-}
-
-impl std::error::Error for DecapsulationError {}

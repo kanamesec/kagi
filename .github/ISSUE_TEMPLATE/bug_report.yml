@@ -19,6 +19,6 @@ body:
     id: env
     attributes:
       label: Environment
-      description: OS, Python version, `python -c "import rasen.backend as b; print(b.version())"`
+      description: OS, Python version, `python -c "import kagi, cryptography; print(kagi.__version__, cryptography.__version__)"`, `rustc --version`
     validations:
       required: true

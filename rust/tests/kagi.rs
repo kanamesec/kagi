@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Mohammad Saad
-//! Rasen v2: official X-Wing, HPKE-PQ and RFC 10073 vectors, shared Python
-//! KATs, and behaviour. Run with `cargo test --features v2`.
-#![cfg(feature = "v2")]
+//! Kagi: official X-Wing, HPKE-PQ and RFC 10073 vectors, shared Python
+//! KATs, and behaviour. Run with `cargo test`.
 
-use rasen::v2::hpke::{self, Suite};
-use rasen::v2::kem::{self, Kem};
-use rasen::v2::sign;
+use kagi::hpke::{self, Suite};
+use kagi::kem::{self, Kem};
+use kagi::sign;
 use serde_json::Value;
 
 fn load(name: &str) -> Value {
@@ -102,8 +101,8 @@ fn composite_rfc10073_vectors() {
 }
 
 #[test]
-fn rasen_v2_kats_from_python() {
-    let v = load("rasen_v2_kat.json");
+fn kagi_kats_from_python() {
+    let v = load("kagi_kat.json");
     for k in v["kem"].as_array().unwrap() {
         let sk = kem::PrivateKey::from_bytes(&hx(&k["private_key"])).unwrap();
         assert_eq!(sk.public_key().to_bytes(), hx(&k["public_key"]));
@@ -222,17 +221,9 @@ fn sign_roundtrip_and_rejections() {
 }
 
 #[test]
-fn v1_and_v2_do_not_cross_parse() {
-    let (pk1, _) = rasen::kem::keygen();
-    assert!(kem::PublicKey::from_bytes(&pk1.to_bytes()).is_err());
-    let (pk2, _) = kem::keygen(Kem::XWing);
-    assert!(rasen::kem::PublicKey::from_bytes(&pk2.to_bytes()).is_err());
-}
-
-#[test]
 fn secrets_are_redacted_in_debug() {
     let (_, sk) = kem::keygen(Kem::XWing);
-    assert_eq!(format!("{sk:?}"), "v2::kem::PrivateKey(XWing, <secret>)");
+    assert_eq!(format!("{sk:?}"), "kagi::kem::PrivateKey(XWing, <secret>)");
     let (_, sk) = sign::keygen();
-    assert_eq!(format!("{sk:?}"), "v2::sign::PrivateKey(<secret>)");
+    assert_eq!(format!("{sk:?}"), "kagi::sign::PrivateKey(<secret>)");
 }
