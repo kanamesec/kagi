@@ -1,0 +1,7 @@
+version: 3.6.3
+built on: Tue Jun  9 11:46:57 2026 UTC
+options: bn(64,64)
+compiler: clang -fPIC -arch arm64 -O3 -Wall -DL_ENDIAN -DOPENSSL_PIC -D_REENTRANT -DOPENSSL_BUILDING_OPENSSL -DNDEBUG
+CPUINFO: OPENSSL_armcap=0x987d
+                               keygen     signs    verify keygens/s    sign/s  verify/s
+                  ML-DSA-87 0.000102s 0.000433s 0.000107s    9814.8    2309.4    9341.8

@@ -16,6 +16,21 @@ tracked separately from package versions.
   directions (`bench/crosscheck_rust.py`). Secrets zeroized on drop,
   `#![forbid(unsafe_code)]`, public keys cannot be passed where a private key
   is needed. Criterion benchmarks and CI on stable and MSRV 1.87.
+- **Rasen v2 (preview), with no custom cryptography.** See `docs/v2.md`. v1 wire formats
+  are unchanged.
+  - Hybrid KEMs from draft-irtf-cfrg-concrete-hybrid-kems: MLKEM768-X25519
+    (X-Wing, Level 3) and MLKEM1024-P384 (Level 5), using their IANA HPKE KEM IDs.
+  - HPKE (RFC 9180) base mode over both KEMs (HKDF-SHA256/384,
+    AES-128/256-GCM, ChaCha20-Poly1305, export-only), with presets matching
+    the draft-ietf-hpke-pq vectors.
+  - RFC 10073 composite signatures: ML-DSA-65 + Ed25519 and ML-DSA-87 + Ed448.
+  - Suite negotiation by IANA ID with a minimum NIST level.
+  - Python `rasen.v2` has all of it. Rust `rasen::v2` (cargo feature `v2`)
+    has all of it except the Ed448 composite.
+  - Official vectors: X-Wing draft, HPKE-PQ (Level 3 and Level 5), LAMPS RFC 10073;
+    shared Rasen framing KATs; live Rust/Python interop both directions
+    (`bench/crosscheck_rust_v2.py`); criterion benchmarks (`benches/v2.rs`).
+  - OpenSSL 3.6.3 speed results for ML-KEM-1024, ML-DSA-87 and Ed448.
 
 ## [0.1.0a1] - 2026-11-30
 

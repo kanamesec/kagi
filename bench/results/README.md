@@ -12,6 +12,8 @@ Generated on 2026-11-30, Apple Silicon macOS, OpenSSL 3.6.3.
 - `openssl_speed_aes128gcm.txt`, `openssl_speed_aes256gcm.txt` — AES-GCM throughput.
 - `openssl_speed_ecdsa_p256.txt`, `openssl_speed_ed25519.txt` — classical signatures.
 - `openssl_speed_slhdsa128s.txt`, `openssl_speed_slhdsa128f.txt` — hash-based signatures.
+- `openssl_speed_mlkem1024.txt`, `openssl_speed_mldsa87.txt`, `openssl_speed_ed448.txt` —
+  Level 5 components used by the v2 profiles (same machine and OpenSSL, added 2026-12-06).
 - `kaz_scaling.png` — median key recovery time vs modulus size.
 - `rasen_perf.png` — Rasen-768 vs raw ML-KEM-768 medians.
 

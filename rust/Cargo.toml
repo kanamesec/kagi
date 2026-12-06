@@ -23,6 +23,19 @@ sha3 = "0.12"
 subtle = "2.6"
 zeroize = "1.9"
 getrandom = { version = "0.4", features = ["sys_rng"] }
+# v2 only: hybrid KEM seed expansion, P-384, HPKE (HKDF + AEADs), RFC 10073 prehash.
+shake = { version = "0.1", optional = true }
+sha2 = { version = "0.11", optional = true }
+hkdf = { version = "0.13", optional = true }
+p384 = { version = "0.14", optional = true, default-features = false, features = ["arithmetic", "ecdh"] }
+aes-gcm = { version = "0.11", optional = true, default-features = false, features = ["aes", "alloc"] }
+chacha20poly1305 = { version = "0.11", optional = true, default-features = false, features = ["alloc"] }
+
+[features]
+default = []
+## Rasen v2: hybrid KEMs (X-Wing, MLKEM1024-P384), HPKE (RFC 9180) and
+## RFC 10073 composite ML-DSA-65 + Ed25519.
+v2 = ["dep:shake", "dep:sha2", "dep:hkdf", "dep:p384", "dep:aes-gcm", "dep:chacha20poly1305", "ml-kem/zeroize"]
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
@@ -35,3 +48,12 @@ harness = false
 
 [profile.bench]
 debug = false
+
+[[example]]
+name = "interop_v2"
+required-features = ["v2"]
+
+[[bench]]
+name = "v2"
+harness = false
+required-features = ["v2"]
