@@ -86,6 +86,37 @@ jobs:
       - name: Unit and end-to-end tests
         run: cargo test --locked
 
+  acvp:
+    name: NIST ACVP and Wycheproof vectors
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/acvp
+      - name: Same crypto crate versions as the kagi crate
+        run: |
+          python3 - <<'PY'
+          import re
+          def lock(p):
+              return dict(re.findall(r'name = "([^"]+)"\nversion = "([^"]+)"', open(p).read()))
+          a, b = lock("rust/Cargo.lock"), lock("rust/acvp/Cargo.lock")
+          crates = ["ml-kem", "ml-dsa", "aes-gcm", "aes", "sha2", "sha3", "hkdf", "hmac",
+                    "p384", "x25519-dalek", "ed25519-dalek", "curve25519-dalek", "shake"]
+          bad = [c for c in crates if a.get(c) != b.get(c)]
+          assert not bad, f"version drift: {[(c, a.get(c), b.get(c)) for c in bad]}"
+          print("versions match:", {c: a[c] for c in crates if c in a})
+          PY
+      - run: scripts/fetch_acvp_vectors.sh
+      - working-directory: rust/acvp
+        run: |
+          cargo fmt --check
+          cargo clippy --release --locked -- -D warnings
+          cargo run --release --locked -- vectors | tee -a "$GITHUB_STEP_SUMMARY"
+
   sanitizers:
     name: Rust tests under AddressSanitizer
     runs-on: ubuntu-latest

@@ -24,6 +24,9 @@ cloud VM), rustc 1.97.0, Python 3 with pyca/cryptography ≥ 50.
 
 Run: `pytest -q tests/test_kagi.py` and `cd rust && cargo test --all-features`.
 
+The underlying algorithm crates also pass NIST's ACVP vectors and the
+Wycheproof edge cases: 4,703 cases, 0 failures. See [acvp.md](acvp.md).
+
 ## 2. Tests
 
 | Suite | Count | Notes |

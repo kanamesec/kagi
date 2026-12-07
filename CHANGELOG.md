@@ -6,6 +6,12 @@ All notable changes to Kagi are documented here. The format follows
 
 ## [Unreleased]
 
+### FIPS readiness
+- `rust/acvp`: runs NIST ACVP and Wycheproof vectors against the exact
+  crypto crates Kagi links (ML-KEM, ML-DSA, AES-GCM, SHA-2/3, SHAKE, HMAC,
+  HKDF, Ed25519, X25519, P-384). 4,703 passed, 0 failed. Pinned vector
+  download script and a CI job. `docs/acvp.md`. Not CAVP validation.
+
 ### Governance and assurance (Phase 4)
 - `docs/threat-model.md`: goals, adversaries (including harvest-now,
   decrypt-later), mitigations with evidence, residual risks.

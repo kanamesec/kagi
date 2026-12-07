@@ -38,7 +38,7 @@ for the exact algorithms you use.
 
 | # | Requirement | Today | Work needed |
 |---|---|---|---|
-| 1 | CAVP certificates for every approved algorithm implementation | None. The RustCrypto and dalek crates have no CAVP certificates. | Run ACVP tests through a lab for each algorithm as built in Kagi, or replace components with implementations that already hold certificates. |
+| 1 | CAVP certificates for every approved algorithm implementation | None. The RustCrypto and dalek crates have no CAVP certificates. Our own run of NIST's ACVP vectors against the exact crates passes 4,703 of 4,703 cases ([acvp.md](acvp.md)), so we expect no surprises, but that is not a certificate. | A lab runs ACVP through the NIST production server for each algorithm as built in Kagi. |
 | 2 | Approved DRBG (SP 800-90A) seeded from a validated entropy source | Uses the OS RNG directly | Add an HMAC-DRBG or CTR-DRBG in the boundary, fed by the OS source, with health tests. |
 | 3 | Pre-operational and conditional self-tests | None at start-up | Cryptographic algorithm self-tests (known-answer tests) before first use of each algorithm, plus a software integrity test (HMAC-SHA-256 over the module). |
 | 4 | Pairwise consistency tests on key generation | Not run on KEM or signature keygen | Add a PCT after every keygen. Signing already verifies each signature before release, which is close but is not the keygen PCT. |
