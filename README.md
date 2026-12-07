@@ -3,11 +3,22 @@
 [![CI](https://github.com/kanamesec/kagi/actions/workflows/ci.yml/badge.svg)](https://github.com/kanamesec/kagi/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/rust-forbid(unsafe)-E5402A.svg)](rust/)
+[![Website](https://img.shields.io/badge/web-kanamesec.com%2Fkagi-0B1020.svg)](https://kanamesec.com/kagi/)
+
+**[Website](https://kanamesec.com/kagi/)** ·
+**[Design](docs/design.md)** ·
+**[Threat model](docs/threat-model.md)** ·
+**[Evidence](docs/evals.md)** ·
+**[Rust crate](rust/)** ·
+**[llms.txt](llms.txt)**
 
 **Kagi is Kaname Security's standards-only post-quantum hybrid library.**
 It gives you public-key encryption and signatures that stay safe if *either*
 the post-quantum or the classical half holds, using only constructions the
 IETF and IRTF have published, in Python and Rust, byte for byte the same.
+
+*Kagi* (鍵) is Japanese for "key". This is the post-quantum library from
+Kaname Security, not the Kagi search engine.
 
 | Job | What Kagi uses | Standard |
 |---|---|---|
@@ -131,6 +142,12 @@ cargo test --locked --manifest-path rust/Cargo.toml
 cargo build --release --locked --manifest-path rust/Cargo.toml --example interop
 python bench/crosscheck_rust.py --rounds 25
 ```
+
+## Related projects
+
+- [Rasen](https://github.com/kanamesec/rasen): Kaname Security's experimental
+  two-strand hybrid KEM and signature, open for public cryptanalysis.
+- Cite Kagi with [CITATION.cff](CITATION.cff).
 
 ## Licence
 
