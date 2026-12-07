@@ -80,7 +80,7 @@ pub fn seal(
     let ct = Aes256Gcm::new_from_slice(&key[..])
         .map_err(|_| "cipher init")?
         .encrypt(
-            Nonce::from_slice(&nonce),
+            &Nonce::try_from(&nonce[..]).map_err(|_| "nonce length")?,
             Payload {
                 msg: secret,
                 aad: &aad,
@@ -113,7 +113,7 @@ pub fn open(a: &Armored, pass: &[u8]) -> Result<Zeroizing<Vec<u8>>, String> {
     let pt = Aes256Gcm::new_from_slice(&key[..])
         .map_err(|_| "cipher init")?
         .decrypt(
-            Nonce::from_slice(nonce),
+            &Nonce::try_from(nonce).map_err(|_| "nonce length")?,
             Payload {
                 msg: &b[41..],
                 aad: &aad,
