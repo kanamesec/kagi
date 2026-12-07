@@ -11,6 +11,16 @@ All notable changes to Kagi are documented here. The format follows
   crypto crates Kagi links (ML-KEM, ML-DSA, AES-GCM, SHA-2/3, SHAKE, HMAC,
   HKDF, Ed25519, X25519, P-384). 4,703 passed, 0 failed. Pinned vector
   download script and a CI job. `docs/acvp.md`. Not CAVP validation.
+- `fips` cargo feature: start-up self-tests with expected values from
+  NIST ACVP, Wycheproof and RFC 8032; pairwise consistency tests on every
+  key generation; a module error state (`Error::SelfTestFailed`); an
+  SP 800-90A HMAC_DRBG (SHA-512) for all randomness; and an
+  approved-service indicator (`fips::last_service_approved`). Not a
+  validated module.
+- All randomness now goes through one internal source. ML-KEM
+  encapsulation draws `m` explicitly and X25519 ephemeral keys come from
+  that source, so no dependency reads the OS RNG on its own.
+- `docs/fips-security-policy.md`: draft Security Policy for a lab.
 
 ### Governance and assurance (Phase 4)
 - `docs/threat-model.md`: goals, adversaries (including harvest-now,

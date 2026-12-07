@@ -864,6 +864,61 @@ mod curves {
     }
 }
 
+// ---------------------------------------------------------------- Kagi's DRBG
+
+mod drbg {
+    use super::*;
+    use kagi::fips::drbg::HmacDrbg;
+
+    fn one(g: &Value, t: &Value) -> Res {
+        let pr = b(g, "predResistance")?;
+        let n = u(g, "returnedBitsLen")? as usize / 8;
+        let mut d = HmacDrbg::instantiate(
+            &h(t, "entropyInput")?,
+            &h(t, "nonce")?,
+            &h(t, "persoString")?,
+        )
+        .map_err(|e| format!("{e:?}"))?;
+        let other = t["otherInput"].as_array().ok_or("otherInput")?;
+        let mut out = vec![0u8; n];
+        for o in other {
+            let add = h(o, "additionalInput")?;
+            match s(o, "intendedUse") {
+                "reSeed" => d
+                    .reseed(&h(o, "entropyInput")?, &add)
+                    .map_err(|e| format!("{e:?}"))?,
+                "generate" if pr => {
+                    // SP 800-90A 9.3.1: with prediction resistance, reseed
+                    // with the additional input, then generate without it.
+                    d.reseed(&h(o, "entropyInput")?, &add)
+                        .map_err(|e| format!("{e:?}"))?;
+                    d.generate(&mut out, &[]).map_err(|e| format!("{e:?}"))?;
+                }
+                "generate" => d.generate(&mut out, &add).map_err(|e| format!("{e:?}"))?,
+                x => return Err(format!("intendedUse {x}")),
+            }
+        }
+        Ok(out == h(t, "returnedBits")?)
+    }
+
+    pub fn run(dir: &Path, r: &mut Report) {
+        let set = "Kagi HMAC_DRBG SHA-512 (ACVP)";
+        let Some(v) = load(dir, "hmacDRBG-1.0") else {
+            return;
+        };
+        for g in groups(&v) {
+            if s(g, "mode") != "SHA2-512" {
+                r.skip(set, tests(g).count());
+                continue;
+            }
+            for t in tests(g) {
+                let id = format!("pr={} tc{}", g["predResistance"], t["tcId"]);
+                r.record(set, id, one(g, t));
+            }
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let dir: PathBuf = std::env::args()
         .nth(1)
@@ -877,6 +932,7 @@ fn main() -> ExitCode {
     hashes::run(&dir, &mut r);
     gcm::run(&dir, &mut r);
     curves::run(&dir, &mut r);
+    drbg::run(&dir, &mut r);
 
     if r.rows.is_empty() {
         eprintln!("no vectors found in {}", dir.display());

@@ -22,8 +22,7 @@
 use core::fmt;
 
 use ml_kem::{
-    Decapsulate, Encapsulate, KeyExport, MlKem768, MlKem1024, Seed, array::Array,
-    kem::Ciphertext as KemCt,
+    Decapsulate, KeyExport, MlKem768, MlKem1024, Seed, array::Array, kem::Ciphertext as KemCt,
 };
 use p384::elliptic_curve::sec1::ToSec1Point;
 use p384::{FieldBytes, PublicKey as P384Public, SecretKey as P384Secret};
@@ -58,6 +57,14 @@ pub enum Kem {
 }
 
 impl Kem {
+    /// Whether this KEM counts as an approved service for the FIPS
+    /// indicator: MLKEM1024-P384 (both components approved). X-Wing is
+    /// reported as not approved because X25519 is not an approved
+    /// algorithm; a testing laboratory may decide otherwise.
+    pub fn is_approved(self) -> bool {
+        self == Kem::MlKem1024P384
+    }
+
     /// Look up by HPKE KEM ID.
     pub fn from_id(id: u16) -> Option<Self> {
         match id {
@@ -155,6 +162,7 @@ impl SecretKey {
     /// Expand a 32-byte seed. Fails only if P-384 rejection sampling fails
     /// (probability < 2^-192).
     pub fn from_seed(kem: Kem, seed: &[u8; SEED_LEN]) -> Result<Self, Error> {
+        crate::rng::ensure()?;
         let mut h = Shake256::default();
         h.update(seed);
         let mut full = Zeroizing::new(vec![0u8; 64 + if kem == Kem::XWing { 32 } else { 48 }]);
@@ -206,7 +214,9 @@ impl SecretKey {
 
     /// Decapsulate a raw ciphertext.
     pub fn decapsulate(&self, ct: &[u8]) -> Result<Zeroizing<[u8; 32]>, Error> {
+        crate::rng::ensure()?;
         let kem = self.kem;
+        crate::rng::indicate(kem.is_approved());
         if ct.len() != kem.ciphertext_len() {
             return Err(Error::InvalidEncoding);
         }
@@ -252,8 +262,18 @@ impl SecretKey {
 
 impl ZeroizeOnDrop for SecretKey {}
 
+/// The 32-byte message `m` of FIPS 203 `ML-KEM.Encaps`, drawn from Kagi's
+/// RNG (the approved DRBG under `fips`) and passed to `Encaps_internal`.
+fn random_m() -> Result<Zeroizing<Array<u8, ml_kem::array::sizes::U32>>, Error> {
+    let mut m = Zeroizing::new(Array::default());
+    crate::rng::fill(&mut m[..])?;
+    Ok(m)
+}
+
 /// Encapsulate to a raw encapsulation key. Returns `(ss, ct)`.
 pub fn encapsulate_raw(kem: Kem, ek: &[u8]) -> Result<(Zeroizing<[u8; 32]>, Vec<u8>), Error> {
+    crate::rng::ensure()?;
+    crate::rng::indicate(kem.is_approved());
     if ek.len() != kem.public_key_len() {
         return Err(Error::InvalidPublicKey);
     }
@@ -265,13 +285,15 @@ pub fn encapsulate_raw(kem: Kem, ek: &[u8]) -> Result<(Zeroizing<[u8; 32]>, Vec<
             let pq = ml_kem::EncapsulationKey::<MlKem768>::new(&Array::from(a))
                 .map_err(|_| Error::InvalidPublicKey)?;
             let pk_t: [u8; 32] = ek_t.try_into().map_err(|_| Error::InvalidPublicKey)?;
-            let eph = x25519_dalek::EphemeralSecret::random();
+            let mut eb = Zeroizing::new([0u8; 32]);
+            crate::rng::fill(&mut eb[..])?;
+            let eph = StaticSecret::from(*eb); // zeroized on drop
             let ct_t = XPublic::from(&eph);
             let ss_t = eph.diffie_hellman(&XPublic::from(pk_t));
             if !ss_t.was_contributory() {
                 return Err(Error::InvalidRecipientKey);
             }
-            let (ct_pq, ss_pq) = pq.encapsulate();
+            let (ct_pq, ss_pq) = pq.encapsulate_deterministic(&*random_m()?);
             let ss_pq = Zeroizing::new(ss_pq);
             let mut ct = ct_pq.to_vec();
             ct.extend_from_slice(ct_t.as_bytes());
@@ -288,7 +310,7 @@ pub fn encapsulate_raw(kem: Kem, ek: &[u8]) -> Result<(Zeroizing<[u8; 32]>, Vec<
             let mut eph = None;
             for _ in 0..8 {
                 let mut b = Zeroizing::new(FieldBytes::default());
-                getrandom::fill(&mut b[..]).map_err(|_| Error::Rng)?;
+                crate::rng::fill(&mut b[..])?;
                 if let Ok(k) = P384Secret::from_bytes(&b) {
                     eph = Some(k);
                     break;
@@ -297,7 +319,7 @@ pub fn encapsulate_raw(kem: Kem, ek: &[u8]) -> Result<(Zeroizing<[u8; 32]>, Vec<
             let eph = eph.ok_or(Error::Rng)?;
             let ct_t = p384_element(&eph.public_key());
             let ss_t = p384_dh(&eph, &pk_t);
-            let (ct_pq, ss_pq) = pq.encapsulate();
+            let (ct_pq, ss_pq) = pq.encapsulate_deterministic(&*random_m()?);
             let ss_pq = Zeroizing::new(ss_pq);
             let mut ct = ct_pq.to_vec();
             ct.extend_from_slice(&ct_t);
@@ -450,6 +472,19 @@ pub fn keygen(kem: Kem) -> (PublicKey, PrivateKey) {
     try_keygen(kem).expect("OS RNG failure")
 }
 
+/// FIPS 140-3 pairwise consistency test: encapsulate to the new public key
+/// and check that the private key decapsulates to the same secret.
+#[cfg(feature = "fips")]
+fn pairwise_consistency(sk: &PrivateKey) -> Result<(), Error> {
+    let (ss, ct) = encapsulate_raw(sk.kem(), sk.pk.raw())?;
+    let ss2 = sk.sk.decapsulate(&ct)?;
+    if bool::from(subtle::ConstantTimeEq::ct_eq(&ss[..], &ss2[..])) {
+        Ok(())
+    } else {
+        Err(crate::fips::pct_failed())
+    }
+}
+
 /// Generate a key pair from the OS RNG, returning [`Error::Rng`] if the RNG
 /// fails.
 pub fn try_keygen(kem: Kem) -> Result<(PublicKey, PrivateKey), Error> {
@@ -457,8 +492,11 @@ pub fn try_keygen(kem: Kem) -> Result<(PublicKey, PrivateKey), Error> {
     // more than a few attempts means something is wrong with the RNG.
     for _ in 0..8 {
         let mut seed = Zeroizing::new([0u8; SEED_LEN]);
-        getrandom::fill(&mut seed[..]).map_err(|_| Error::Rng)?;
+        crate::rng::fill(&mut seed[..])?;
         if let Ok(sk) = PrivateKey::from_seed(kem, &seed) {
+            #[cfg(feature = "fips")]
+            pairwise_consistency(&sk)?;
+            crate::rng::indicate(kem.is_approved());
             return Ok((sk.pk.clone(), sk));
         }
     }

@@ -71,7 +71,9 @@ impl<P: PqDecapsulator, T: KeyAgreement> Decapsulator for SplitDecapsulator<P, T
     }
 
     fn decapsulate(&self, ct: &[u8]) -> Result<Zeroizing<[u8; 32]>, Error> {
+        crate::rng::ensure()?;
         let k: Kem = self.pk.kem();
+        crate::rng::indicate(k.is_approved());
         if ct.len() != k.ciphertext_len() {
             return Err(Error::InvalidEncoding);
         }
@@ -172,14 +174,14 @@ impl CompositeSigner for sign::PrivateKey {
 pub mod software {
     use std::sync::Arc;
 
-    use ml_dsa::signature::rand_core::UnwrapErr;
     use zeroize::Zeroizing;
 
     use super::{Ed25519Signer, KeyAgreement, MuSigner, PqDecapsulator};
     use crate::{Error, kem, sign};
 
     pub(crate) fn mldsa_sign_mu(sk: &sign::PrivateKey, mu: &[u8; 64]) -> Result<Vec<u8>, Error> {
-        let mut rng = UnwrapErr(getrandom::SysRng);
+        crate::rng::ensure()?;
+        let mut rng = crate::rng::KagiRng;
         let mu = (*mu).into();
         let sig = sk
             .mldsa

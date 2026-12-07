@@ -28,6 +28,7 @@ commit `c0cfeee`; every file is pinned and checked by SHA-256 in
 | HKDF (SP 800-56C) | 200 | 0 | 1800 |
 | HMAC-SHA2-256 | 150 | 0 | 0 |
 | HMAC-SHA2-384 | 150 | 0 | 0 |
+| Kagi HMAC_DRBG SHA-512 (ACVP) | 30 | 0 | 300 |
 | ML-DSA keyGen | 50 | 0 | 25 |
 | ML-DSA sigGen | 180 | 0 | 180 |
 | ML-DSA sigVer | 90 | 0 | 90 |
@@ -53,9 +54,9 @@ commit `c0cfeee`; every file is pinned and checked by SHA-256 in
 | SHAKE-256 MCT | 1 | 0 | 0 |
 | SHAKE-256 VOT | 67 | 0 | 445 |
 | X25519 (Wycheproof) | 518 | 0 | 0 |
-| **Total** | **4703** | **0** | |
+| **Total** | **4733** | **0** | |
 
-**4,703 test cases passed and 0 failed.**
+**4,733 test cases passed and 0 failed**, including Kagi's own HMAC_DRBG.
 
 ## What was tested
 
@@ -70,6 +71,7 @@ commit `c0cfeee`; every file is pinned and checked by SHA-256 in
 | Ed25519 | ACVP keyGen and sigVer; Wycheproof | `ed25519-dalek` 3.0 (`verify_strict`) | Composite signatures |
 | X25519 | Wycheproof (including low-order points) | `x25519-dalek` 3.0 | X-Wing |
 | ECDH P-384 | Wycheproof, uncompressed points (including invalid-curve points) | `p384` 0.14 | MLKEM1024-P384 |
+| HMAC_DRBG SHA-512 | ACVP, with and without prediction resistance | Kagi's own (`kagi::fips::drbg`) | All randomness under the `fips` feature |
 
 A CI job (`acvp` in `ci.yml`) fetches the pinned vectors and runs the
 harness on every pull request, and fails if the harness's crypto crate
@@ -88,6 +90,7 @@ was reported as a failure.
 | Large-data hash tests (LDT) | Multi-gigabyte inputs. |
 | HKDF groups with other hash functions, and multi-expansion groups | Kagi's HPKE uses HKDF-SHA-256/384 with a single expansion. |
 | ECDH P-384 KAS vectors | The ACVP sample file has no P-384 groups; Wycheproof's 790 P-384 cases are used instead. |
+| HMAC_DRBG with other hash functions | Kagi's DRBG uses SHA-512 only. |
 | Ed25519 signature generation (ACVP) | The sample file defers the expected values to the server. Wycheproof covers signing behaviour through verification. |
 
 ## What this does not show

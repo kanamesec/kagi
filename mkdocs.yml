@@ -16,5 +16,6 @@ nav:
   - Supply chain: supply-chain.md
   - Threat model: threat-model.md
   - FIPS 140-3: fips.md
+  - FIPS Security Policy (draft): fips-security-policy.md
   - Compliance: compliance.md
   - Governance: governance.md

@@ -111,6 +111,10 @@ jobs:
           print("versions match:", {c: a[c] for c in crates if c in a})
           PY
       - run: scripts/fetch_acvp_vectors.sh
+      - name: FIPS self-test data matches the NIST vectors
+        run: |
+          python3 scripts/make_fips_kats.py rust/acvp/vectors
+          git diff --exit-code -- rust/src/fips
       - working-directory: rust/acvp
         run: |
           cargo fmt --check
