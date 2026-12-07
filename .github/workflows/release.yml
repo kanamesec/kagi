@@ -110,7 +110,7 @@ jobs:
         working-directory: dist
         run: sha256sum * | tee SHA256SUMS
       - name: SLSA build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/*
       - uses: sigstore/cosign-installer@v3
