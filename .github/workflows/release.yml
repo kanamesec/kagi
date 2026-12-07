@@ -31,7 +31,7 @@ jobs:
           - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
           - { os: macos-latest, target: aarch64-apple-darwin }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -46,7 +46,7 @@ jobs:
         run: |
           mkdir -p dist
           cp rust/cli/target/${{ matrix.target }}/release/kagi dist/kagi-${{ matrix.target }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cli-${{ matrix.target }}
           path: dist/
@@ -54,8 +54,8 @@ jobs:
   python:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
@@ -69,7 +69,7 @@ jobs:
           python -m venv /tmp/sbom-env
           /tmp/sbom-env/bin/pip install dist/*.whl
           cyclonedx-py environment --output-format JSON --output-file dist/kagi-python.cdx.json /tmp/sbom-env
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: python
           path: dist/
@@ -77,7 +77,7 @@ jobs:
   crate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo install cargo-cyclonedx --locked
       - name: Package (no publish)
@@ -89,7 +89,7 @@ jobs:
         run: |
           (cd rust && cargo cyclonedx --format json --spec-version 1.5 --all-features && cp kagi.cdx.json ../dist/kagi-crate.cdx.json)
           (cd rust/cli && cargo cyclonedx --format json --spec-version 1.5 && cp kagi-cli.cdx.json ../../dist/kagi-cli.cdx.json)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: crate
           path: dist/
@@ -102,7 +102,7 @@ jobs:
       id-token: write       # Sigstore keyless signing
       attestations: write   # SLSA provenance
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
@@ -110,7 +110,7 @@ jobs:
         working-directory: dist
         run: sha256sum * | tee SHA256SUMS
       - name: SLSA build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/*
       - uses: sigstore/cosign-installer@v3

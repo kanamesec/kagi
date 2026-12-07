@@ -22,7 +22,7 @@ classifiers = [
   "Programming Language :: Python :: 3 :: Only",
   "Topic :: Security :: Cryptography",
 ]
-dependencies = ["cryptography>=50"]
+dependencies = ["cryptography>=51.0.0"]
 
 [project.urls]
 Homepage = "https://kanamesec.com/kagi/"
@@ -33,7 +33,7 @@ Changelog = "https://github.com/kanamesec/kagi/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "hypothesis>=6.100", "pytest-cov>=5", "build>=1.2", "twine>=6"]
-docs = ["mkdocs-material>=9"]
+docs = ["mkdocs-material>=9.7.7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
