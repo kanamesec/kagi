@@ -40,7 +40,7 @@ jobs:
           cargo +nightly fuzz run -O ${{ matrix.target }} -- \
             -max_total_time=${{ inputs.fuzz_seconds || 3600 }} -max_len=8192 \
             -print_final_stats=1 2>&1 | tee fuzz-${{ matrix.target }}.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: fuzz-${{ matrix.target }}
@@ -58,7 +58,7 @@ jobs:
       - name: Run (shared runners are noisy; treat |t| > 4.5 as "investigate on dedicated hardware")
         working-directory: rust/ct
         run: cargo run --release 2>&1 | tee ../../dudect.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: dudect

@@ -139,7 +139,7 @@ jobs:
       - name: Rust coverage
         working-directory: rust
         run: cargo llvm-cov --all-features --summary-only --lcov --output-path ../coverage-rust.lcov
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: |

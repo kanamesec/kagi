@@ -46,7 +46,7 @@ jobs:
         run: |
           mkdir -p dist
           cp rust/cli/target/${{ matrix.target }}/release/kagi dist/kagi-${{ matrix.target }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cli-${{ matrix.target }}
           path: dist/
@@ -69,7 +69,7 @@ jobs:
           python -m venv /tmp/sbom-env
           /tmp/sbom-env/bin/pip install dist/*.whl
           cyclonedx-py environment --output-format JSON --output-file dist/kagi-python.cdx.json /tmp/sbom-env
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: python
           path: dist/
@@ -89,7 +89,7 @@ jobs:
         run: |
           (cd rust && cargo cyclonedx --format json --spec-version 1.5 --all-features && cp kagi.cdx.json ../dist/kagi-crate.cdx.json)
           (cd rust/cli && cargo cyclonedx --format json --spec-version 1.5 && cp kagi-cli.cdx.json ../../dist/kagi-cli.cdx.json)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: crate
           path: dist/
