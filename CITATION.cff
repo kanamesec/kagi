@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use Kagi, please cite it as below."
+title: "Kagi: standards-only hybrid post-quantum cryptography for Python and Rust"
+abstract: >-
+  Kagi is a hybrid post-quantum cryptography library that uses only published
+  IETF and IRTF constructions: HPKE (RFC 9180) over X-Wing and MLKEM1024-P384,
+  and RFC 10073 composite ML-DSA signatures. Python and Rust implementations
+  are byte-for-byte interoperable and pass the official test vectors.
+  Pre-release; not independently audited and not FIPS 140-3 validated.
+type: software
+authors:
+  - given-names: Mohammad
+    family-names: Saad
+    affiliation: Kaname Security
+repository-code: "https://github.com/kanamesec/kagi"
+url: "https://kanamesec.com/kagi/"
+license: AGPL-3.0-only
+version: 0.1.0a1
+keywords:
+  - post-quantum cryptography
+  - HPKE
+  - X-Wing
+  - ML-KEM
+  - ML-DSA
+  - composite signatures
+  - hybrid encryption
+  - CNSA 2.0

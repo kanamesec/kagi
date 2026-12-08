@@ -3,8 +3,19 @@
 [![CI](https://github.com/kanamesec/kagi/actions/workflows/ci.yml/badge.svg)](https://github.com/kanamesec/kagi/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/rust-forbid(unsafe)-E5402A.svg)](rust/)
+[![Website](https://img.shields.io/badge/web-kanamesec.com%2Fkagi-0B1020.svg)](https://kanamesec.com/kagi/)
+
+**[Website](https://kanamesec.com/kagi/)** ·
+**[Design](docs/design.md)** ·
+**[Threat model](docs/threat-model.md)** ·
+**[Evidence](docs/evals.md)** ·
+**[Rust crate](rust/)** ·
+**[llms.txt](llms.txt)**
 
 **Standards-only post-quantum hybrid crypto. Python + Rust, byte-identical.**
+
+*Kagi* (鍵) is Japanese for "key". This is the post-quantum library from
+Kaname Security, not the Kagi search engine.
 
 ```mermaid
 flowchart LR
@@ -112,6 +123,12 @@ kagi --profile level5 policy show
 | Threat model | [threat-model.md](docs/threat-model.md) |
 | Hardening / supply chain | [hardening.md](docs/hardening.md) · [supply-chain.md](docs/supply-chain.md) |
 | Compliance | [compliance.md](docs/compliance.md) |
+
+## Related projects
+
+- [Rasen](https://github.com/kanamesec/rasen): Kaname Security's experimental
+  two-strand hybrid KEM and signature, open for public cryptanalysis.
+- Cite Kagi with [CITATION.cff](CITATION.cff).
 
 ## Licence
 

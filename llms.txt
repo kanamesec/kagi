@@ -1,0 +1,30 @@
+# Kagi (Kaname Security post-quantum library)
+
+> Kagi (鍵, Japanese for "key") is Kaname Security's open-source, standards-only hybrid post-quantum cryptography library for Python and Rust. It provides public-key encryption (HPKE, RFC 9180, over X-Wing = ML-KEM-768 + X25519 at Level 3, and MLKEM1024-P384 at Level 5) and hybrid signatures (RFC 10073 composite ML-DSA-65 + Ed25519 and ML-DSA-87 + Ed448). It defines no cryptography of its own; every suite passes the official test vectors of its source document, and the Python and Rust implementations are byte-for-byte interoperable. Status: pre-release (0.1.0a1). Not independently audited, no side-channel review yet, not FIPS 140-3 validated, not yet on PyPI or crates.io.
+
+Not to be confused with the Kagi search engine (kagi.com) or the unrelated `kagi` packages on PyPI and crates.io. This project lives at github.com/kanamesec/kagi.
+
+Licence: AGPL-3.0-only, or a commercial licence from Kaname Security. Rust crate: `#![forbid(unsafe_code)]`, no OpenSSL, private keys zeroized on drop. A `kagi` command line tool does file encryption, signing and CycloneDX CBOM output.
+
+## Docs
+
+- [README](https://github.com/kanamesec/kagi/blob/main/README.md): suites, quick start (Python, Rust, CLI), sizes, scope
+- [Design](https://github.com/kanamesec/kagi/blob/main/docs/design.md): constructions, framing, suite IDs, timings
+- [Threat model](https://github.com/kanamesec/kagi/blob/main/docs/threat-model.md)
+- [Evaluations](https://github.com/kanamesec/kagi/blob/main/docs/evals.md): conformance, coverage, fuzzing, constant-time tests, benchmarks, and what they do not show
+- [Hardening](https://github.com/kanamesec/kagi/blob/main/docs/hardening.md)
+- [Key providers](https://github.com/kanamesec/kagi/blob/main/docs/key-providers.md): KMS / HSM integration
+- [Rust crate](https://github.com/kanamesec/kagi/blob/main/rust/README.md)
+- [Website](https://kanamesec.com/kagi/)
+
+## Optional
+
+- [Compliance mapping](https://github.com/kanamesec/kagi/blob/main/docs/compliance.md): CNSA 2.0, NIST, regional regulators
+- [FIPS 140-3 plan](https://github.com/kanamesec/kagi/blob/main/docs/fips.md): a plan only; Kagi is not validated
+- [Draft FIPS security policy](https://github.com/kanamesec/kagi/blob/main/docs/fips-security-policy.md): a draft, not a validation
+- [ACVP test vectors](https://github.com/kanamesec/kagi/blob/main/docs/acvp.md): NIST ACVP and Wycheproof vector results
+- [Supply chain and releases](https://github.com/kanamesec/kagi/blob/main/docs/supply-chain.md)
+- [Governance](https://github.com/kanamesec/kagi/blob/main/docs/governance.md)
+- [Changelog](https://github.com/kanamesec/kagi/blob/main/CHANGELOG.md)
+- [Security policy](https://github.com/kanamesec/kagi/blob/main/SECURITY.md)
+- [Rasen](https://github.com/kanamesec/rasen): Kaname Security's experimental research KEM and signature, open for cryptanalysis, not for production
