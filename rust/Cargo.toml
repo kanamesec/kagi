@@ -15,9 +15,9 @@ categories = ["cryptography"]
 publish = false
 
 [dependencies]
-ml-kem = { version = "0.3.4", default-features = false, features = ["alloc", "zeroize", "getrandom"] }
+ml-kem = { version = "0.3.4", default-features = false, features = ["alloc", "zeroize"] }
 ml-dsa = { version = "0.1.2", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
-x25519-dalek = { version = "3.0.0", default-features = false, features = ["precomputed-tables", "static_secrets", "zeroize", "getrandom"] }
+x25519-dalek = { version = "3.0.0", default-features = false, features = ["precomputed-tables", "static_secrets", "zeroize"] }
 ed25519-dalek = { version = "3.0.0", default-features = false, features = ["fast", "zeroize"] }
 sha3 = "0.12"
 subtle = "2.6"
@@ -30,12 +30,18 @@ hkdf = { version = "0.13" }
 p384 = { version = "0.14", default-features = false, features = ["arithmetic", "ecdh"] }
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
 chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
+# HMAC_DRBG for the `fips` feature (already in the tree through hkdf).
+hmac = { version = "0.13", optional = true }
 
 [features]
 default = []
 ## Raw HPKE key-schedule access for conformance tests. Never enable in
 ## applications.
 hazmat = []
+## FIPS 140-3 readiness: start-up self-tests, error state, pairwise
+## consistency tests, an SP 800-90A HMAC_DRBG for all randomness, and an
+## approved-service indicator. Does not make Kagi a validated module.
+fips = ["dep:hmac"]
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }

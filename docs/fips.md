@@ -36,24 +36,37 @@ for the exact algorithms you use.
 
 ## Gaps to close before going to a lab
 
-| # | Requirement | Today | Work needed |
-|---|---|---|---|
-| 1 | CAVP certificates for every approved algorithm implementation | None. The RustCrypto and dalek crates have no CAVP certificates. | Run ACVP tests through a lab for each algorithm as built in Kagi, or replace components with implementations that already hold certificates. |
-| 2 | Approved DRBG (SP 800-90A) seeded from a validated entropy source | Uses the OS RNG directly | Add an HMAC-DRBG or CTR-DRBG in the boundary, fed by the OS source, with health tests. |
-| 3 | Pre-operational and conditional self-tests | None at start-up | Cryptographic algorithm self-tests (known-answer tests) before first use of each algorithm, plus a software integrity test (HMAC-SHA-256 over the module). |
-| 4 | Pairwise consistency tests on key generation | Not run on KEM or signature keygen | Add a PCT after every keygen. Signing already verifies each signature before release, which is close but is not the keygen PCT. |
-| 5 | Error state | Errors are returned per call | A module-wide error state after any self-test failure, which refuses all cryptographic services until reset. |
-| 6 | Approved service indicator | None | An API that tells the caller whether the last service ran in an approved mode. |
-| 7 | Zeroisation | Secrets are zeroised on drop (`zeroize`) | Document every secret's lifecycle (Critical Security Parameters) for the Security Policy, and confirm the compiler does not keep copies. |
-| 8 | Roles, services and authentication | Not defined | Level 1 needs roles (Crypto Officer, User) and a service table; no authentication at Level 1. |
-| 9 | Security Policy document | None | The public Security Policy NIST publishes with the certificate. |
-| 10 | Approved-only build | All suites are always available | A `fips` feature that removes ChaCha20-Poly1305 and anything else not approved, or marks it with the service indicator. |
-| 11 | Python package | Uses pyca/cryptography | Outside the module. For FIPS use, run pyca on a validated OpenSSL FIPS provider build that supports ML-KEM and ML-DSA, or call the Rust module. |
+Status as of 7 December 2026. "Built" means the code exists and is
+tested in this repository; only a laboratory can say whether it meets
+FIPS 140-3.
 
-Items 2 to 6 and 10 are code we can write. Items 1, 8 and 9 need a lab
-engagement. The lab tests the module and submits it to CMVP, which
-reviews it and issues the certificate. Timelines and fees vary by lab,
-so ask an accredited lab for a quote and plan for the CMVP queue.
+| # | Requirement | Status | Detail |
+|---|---|---|---|
+| 1 | CAVP certificates for every approved algorithm implementation | **Needs a lab** | Our own run of NIST's ACVP vectors against the exact crates passes every case ([acvp.md](acvp.md)), so we expect no surprises, but that is not a certificate. A lab runs ACVP through the NIST production server. |
+| 2 | Approved DRBG (SP 800-90A) | **Built** (`fips` feature) | HMAC_DRBG with SHA-512, 256-bit strength, seeded with 384 bits from the OS plus a 256-bit nonce, reseeded every 2^20 requests. Every random value Kagi uses comes from it: key seeds, the ML-KEM message `m`, X25519 and P-384 ephemeral keys, hedged ML-DSA randomness. Passes all 30 ACVP HMAC_DRBG SHA-512 cases. The **entropy source** is the OS and still needs an SP 800-90B ESV certificate or a lab-accepted claim. |
+| 3 | Pre-operational and conditional self-tests | **Built**, except the integrity test | Cryptographic algorithm self-tests run before the first service: SHA-256/384, SHA3-256, SHAKE256, HMAC, HKDF (hybrid secret), AES-256-GCM (including a forged-tag rejection), ML-KEM-768/1024 keyGen, encaps and decaps (implicit rejection), ML-DSA-65 keyGen, sign and verify, Ed25519, ECDH P-384, and the DRBG. Expected values come from NIST ACVP, Wycheproof and RFC 8032, never from Kagi's own output (`scripts/make_fips_kats.py`; CI checks they still match the pinned vectors). Corrupting any one value makes its test fail. **The software integrity test is not built**: for a library linked into the customer's binary, the lab must agree how integrity is checked. |
+| 4 | Pairwise consistency tests on key generation | **Built** | KEM keys: encapsulate to the new key and decapsulate. Signing keys: sign and verify. A failure enters the error state. |
+| 5 | Error state | **Built** | After any self-test or pairwise-test failure, every service returns `Error::SelfTestFailed` and verification returns false, until the process restarts. Running the self-tests again cannot clear it. Tested in its own process (`tests/fips_error_state.rs`). |
+| 6 | Approved service indicator | **Built** | `kagi::fips::last_service_approved()` per thread. Approved: MLKEM1024-P384, HPKE over it with AES-GCM, the composite signature. Not approved: ChaCha20-Poly1305 and X-Wing (X25519 is not approved; a lab may decide the hybrid qualifies under SP 800-56C, and the indicator would change then). |
+| 7 | Zeroisation | Partly | Secrets are zeroised on drop, including the DRBG state. The Critical Security Parameter table in [fips-security-policy.md](fips-security-policy.md) lists every secret; a lab must confirm the compiler keeps no copies. |
+| 8 | Roles, services and authentication | Drafted | Level 1 roles and the service table are in the draft Security Policy. |
+| 9 | Security Policy document | **Drafted** | [fips-security-policy.md](fips-security-policy.md), following the FIPS 140-3 / SP 800-140B section order. A lab will rewrite parts of it. |
+| 10 | Approved-only operation | Indicator, not removal | Non-approved services stay available and are flagged by the indicator, which FIPS 140-3 allows. Applications that must refuse them can use the `level5` or `cnsa2-transition` policy profiles. |
+| 11 | Python package | Outside the module | For FIPS use, run pyca/cryptography on a validated OpenSSL FIPS provider build that supports ML-KEM and ML-DSA, or call the Rust module. |
+
+Build and test with:
+
+```bash
+cd rust
+cargo test --features fips,hazmat          # self-tests, indicator, error state
+cargo run --release --manifest-path acvp/Cargo.toml -- acvp/vectors   # after scripts/fetch_acvp_vectors.sh
+```
+
+What still needs people outside the project: the lab engagement (items
+1, 8 and 9), an entropy-source decision, and the integrity-test design.
+The lab tests the module and submits it to CMVP, which reviews it and
+issues the certificate. Timelines and fees vary by lab, so ask an
+accredited lab for a quote and plan for the CMVP queue.
 
 ## What a buyer can claim today
 

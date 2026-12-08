@@ -96,6 +96,13 @@ pub const LEVEL5: Suite = Suite {
 };
 
 impl Suite {
+    /// Whether this suite counts as an approved service for the FIPS
+    /// indicator: an approved KEM ([`Kem::is_approved`]), HKDF-SHA-256/384,
+    /// and AES-GCM or export-only. ChaCha20-Poly1305 is not approved.
+    pub fn is_approved(&self) -> bool {
+        self.kem.is_approved() && self.aead != CHACHA20_POLY1305
+    }
+
     /// Build a suite, rejecting unsupported KDF or AEAD IDs.
     pub fn new(kem: Kem, kdf: u16, aead: u16) -> Result<Self, Error> {
         let ok_kdf = matches!(kdf, HKDF_SHA256 | HKDF_SHA384);
@@ -255,6 +262,8 @@ impl Secrets {
         if self.suite.aead == EXPORT_ONLY || self.seq == u64::MAX {
             return Err(());
         }
+        crate::rng::ensure().map_err(|_| ())?;
+        crate::rng::indicate(self.suite.is_approved());
         let mut n = Zeroizing::new(self.nonce());
         let p = Payload { msg: data, aad };
         macro_rules! go {
@@ -282,6 +291,8 @@ impl Secrets {
     }
 
     fn export(&self, exporter_context: &[u8], len: usize) -> Result<Zeroizing<Vec<u8>>, Error> {
+        crate::rng::ensure()?;
+        crate::rng::indicate(self.suite.is_approved());
         self.suite
             .labeled_expand(&self.exporter_secret, b"sec", exporter_context, len)
             .ok_or(Error::InvalidLength)
@@ -398,6 +409,7 @@ pub fn setup_sender(
     }
     let (ss, enc) = kem::encapsulate_raw(pk.kem(), pk.raw())?;
     let secrets = schedule(suite, &ss[..], info).ok_or(Error::InvalidLength)?;
+    crate::rng::indicate(suite.is_approved());
     Ok((enc, SenderContext(secrets)))
 }
 
@@ -423,9 +435,11 @@ pub fn setup_receiver_with<D: crate::provider::Decapsulator + ?Sized>(
         return Err(OpenError);
     }
     let ss = dec.decapsulate(enc).map_err(|_| OpenError)?;
-    schedule(suite, &ss[..], info)
+    let ctx = schedule(suite, &ss[..], info)
         .map(ReceiverContext)
-        .ok_or(OpenError)
+        .ok_or(OpenError)?;
+    crate::rng::indicate(suite.is_approved());
+    Ok(ctx)
 }
 
 /// Single-shot encryption. Returns `(enc, ciphertext)`.

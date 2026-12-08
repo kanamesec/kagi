@@ -12,37 +12,45 @@
 **[Rust crate](rust/)** ·
 **[llms.txt](llms.txt)**
 
-**Kagi is Kaname Security's standards-only post-quantum hybrid library.**
-It gives you public-key encryption and signatures that stay safe if *either*
-the post-quantum or the classical half holds, using only constructions the
-IETF and IRTF have published, in Python and Rust, byte for byte the same.
+**Standards-only post-quantum hybrid crypto. Python + Rust, byte-identical.**
 
 *Kagi* (鍵) is Japanese for "key". This is the post-quantum library from
 Kaname Security, not the Kagi search engine.
 
-| Job | What Kagi uses | Standard |
-|---|---|---|
-| Encrypt to a public key, Level 3 | HPKE over X-Wing (ML-KEM-768 + X25519) | RFC 9180, draft-ietf-hpke-pq, draft-connolly-cfrg-xwing-kem |
-| Encrypt to a public key, Level 5 | HPKE over MLKEM1024-P384 | RFC 9180, draft-irtf-cfrg-concrete-hybrid-kems |
-| Sign, Level 3 | Composite ML-DSA-65 + Ed25519 | RFC 10073 |
-| Sign, Level 5 | Composite ML-DSA-87 + Ed448 (Python) | RFC 10073 |
-| Pick a suite | IANA HPKE KEM IDs, RFC 10073 OIDs, minimum-level negotiation | — |
+```mermaid
+flowchart LR
+    M[Your data] --> H{{Kagi}}
+    H --> E[Encrypt<br/>HPKE · RFC 9180]
+    H --> S[Sign<br/>Composite · RFC 10073]
+    E --> PQ1[ML-KEM] & C1[X25519 / P-384]
+    S --> PQ2[ML-DSA] & C2[Ed25519 / Ed448]
+    PQ1 & C1 & PQ2 & C2 --> Safe([Safe if either half holds])
+```
 
-Kagi defines **no cryptography of its own**. Every suite passes the official
-test vectors of the document it comes from, in both languages, and CI runs a
-live Rust ↔ Python interop check in both directions.
+| | Level 3 | Level 5 |
+|---|---|---|
+| 🔒 **Encrypt** | X-Wing (ML-KEM-768 + X25519) | MLKEM1024-P384 |
+| ✍️ **Sign** | ML-DSA-65 + Ed25519 | ML-DSA-87 + Ed448 (Python) |
+| 📏 Public key | 1,216 B / 1,984 B | 1,665 B / 2,649 B |
+| 📦 Ciphertext / sig | 1,120 B / 3,373 B | 1,665 B / 4,741 B |
+
+| ✅ What's proven | Result |
+|---|---|
+| Official test vectors (RFC, draft, NIST ACVP, Wycheproof) | all pass, both languages |
+| Rust ↔ Python interop | both directions, every CI run |
+| Rust `unsafe` code | none (`forbid(unsafe)`) |
+| Custom cryptography | none |
 
 > [!IMPORTANT]
-> **Pre-release (0.1.0a1).** Standard constructions, but this implementation
-> has not had an independent audit or a side-channel review and is not FIPS
-> 140-3 validated. Not published to PyPI or crates.io yet.
+> **Pre-release (0.1.0a1).** No independent audit, no side-channel review,
+> **not** FIPS 140-3 validated. Not on PyPI or crates.io yet.
 
 ## Quick start
 
 ### Python
 
 ```bash
-pip install -e .          # Python 3.10+, cryptography >= 50 (OpenSSL 3.5+)
+pip install -e .          # Python 3.10+, cryptography >= 51 (OpenSSL 3.5+)
 ```
 
 ```python
@@ -97,51 +105,24 @@ kagi inspect --cbom alice.pub                 # CycloneDX crypto inventory entry
 kagi --profile level5 policy show
 ```
 
-## Sizes
+## Is / isn't
 
-| Suite | Public key | Ciphertext / signature |
-|---|---:|---:|
-| X-Wing (Level 3) | 1,216 B | 1,120 B |
-| MLKEM1024-P384 (Level 5) | 1,665 B | 1,665 B |
-| ML-DSA-65 + Ed25519 | 1,984 B | 3,373 B |
-| ML-DSA-87 + Ed448 | 2,649 B | 4,741 B |
+| ✅ Kagi is | ❌ Kagi isn't |
+|---|---|
+| Hybrid PQC for apps, today | A TLS stack (use OpenSSL 3.5+ / BoringSSL) |
+| Typed keys, negotiable suite IDs | A KMS or HSM |
+| Standard identifiers only | Kaname's own algorithm ([Rasen](https://github.com/kanamesec/rasen)) |
 
-Raw sizes; Kagi's typed framing adds a few bytes of magic and suite ID.
-Timings are in [docs/design.md](docs/design.md#speed).
+## Docs
 
-## What Kagi is, and isn't
-
-- **Is:** a small, well-tested way to put standard hybrid PQC into an
-  application today, with typed keys you can't use for the wrong algorithm
-  or role, and suite IDs you can negotiate and later rotate.
-- **Isn't:** a TLS stack, a key-management system, or a FIPS-validated
-  module. For TLS use OpenSSL 3.5+ / BoringSSL hybrid groups; for keys at
-  rest use your KMS/HSM. Kagi's identifiers are the standard ones so you can
-  move between them.
-- **Isn't:** Kaname's own algorithm. That's
-  [Rasen](https://github.com/kanamesec/rasen), an experimental research design
-  that is open for cryptanalysis and not for production.
-
-## Evidence
-
-Measured results (conformance, coverage, fuzzing, constant-time tests,
-benchmarks, dependency audits) are in [docs/evals.md](docs/evals.md), with
-what they do not show. Hardening choices are in
-[docs/hardening.md](docs/hardening.md) and the release process in
-[docs/supply-chain.md](docs/supply-chain.md). Threats are in
-[docs/threat-model.md](docs/threat-model.md), standards and regulations in
-[docs/compliance.md](docs/compliance.md), and the FIPS 140-3 plan in
-[docs/fips.md](docs/fips.md). Kagi has not had an
-independent audit and is not a FIPS 140-3 validated module.
-
-## Checks
-
-```bash
-PYTHONPATH=src pytest -q
-cargo test --locked --manifest-path rust/Cargo.toml
-cargo build --release --locked --manifest-path rust/Cargo.toml --example interop
-python bench/crosscheck_rust.py --rounds 25
-```
+| Topic | Link |
+|---|---|
+| Evidence and benchmarks | [evals.md](docs/evals.md) |
+| NIST vectors | [acvp.md](docs/acvp.md) |
+| FIPS 140-3 plan | [fips.md](docs/fips.md) |
+| Threat model | [threat-model.md](docs/threat-model.md) |
+| Hardening / supply chain | [hardening.md](docs/hardening.md) · [supply-chain.md](docs/supply-chain.md) |
+| Compliance | [compliance.md](docs/compliance.md) |
 
 ## Related projects
 
@@ -151,5 +132,4 @@ python bench/crosscheck_rust.py --rounds 25
 
 ## Licence
 
-Dual-licensed: [AGPL-3.0-only](LICENSE) or a commercial licence from Kaname
-Security ([COMMERCIAL.md](COMMERCIAL.md)). Contributions need the [CLA](CLA.md).
+[AGPL-3.0-only](LICENSE) or [commercial](COMMERCIAL.md). Contributions need the [CLA](CLA.md).
