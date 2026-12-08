@@ -21,6 +21,8 @@ Licence: AGPL-3.0-only, or a commercial licence from Kaname Security. Rust crate
 
 - [Compliance mapping](https://github.com/kanamesec/kagi/blob/main/docs/compliance.md): CNSA 2.0, NIST, regional regulators
 - [FIPS 140-3 plan](https://github.com/kanamesec/kagi/blob/main/docs/fips.md): a plan only; Kagi is not validated
+- [Draft FIPS security policy](https://github.com/kanamesec/kagi/blob/main/docs/fips-security-policy.md): a draft, not a validation
+- [ACVP test vectors](https://github.com/kanamesec/kagi/blob/main/docs/acvp.md): NIST ACVP and Wycheproof vector results
 - [Supply chain and releases](https://github.com/kanamesec/kagi/blob/main/docs/supply-chain.md)
 - [Governance](https://github.com/kanamesec/kagi/blob/main/docs/governance.md)
 - [Changelog](https://github.com/kanamesec/kagi/blob/main/CHANGELOG.md)
