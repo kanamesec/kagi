@@ -224,11 +224,24 @@ pub fn keygen() -> (PublicKey, PrivateKey) {
 /// Generate a key pair from the OS RNG, returning [`Error::Rng`] if the RNG
 /// fails.
 pub fn try_keygen() -> Result<(PublicKey, PrivateKey), Error> {
+    crate::rng::ensure()?;
     let mut seed = Zeroizing::new([0u8; 32]);
     let mut ed = Zeroizing::new([0u8; 32]);
-    getrandom::fill(&mut seed[..]).map_err(|_| Error::Rng)?;
-    getrandom::fill(&mut ed[..]).map_err(|_| Error::Rng)?;
+    crate::rng::fill(&mut seed[..])?;
+    crate::rng::fill(&mut ed[..])?;
     let sk = PrivateKey::from_seeds(seed, &ed);
+    // FIPS 140-3 pairwise consistency test.
+    #[cfg(feature = "fips")]
+    {
+        let probe = b"kagi pairwise consistency test";
+        let ok = sign_raw(&sk, probe, b"")
+            .map(|sig| verify_raw(&sk.pk, probe, &sig, b""))
+            .unwrap_or(false);
+        if !ok {
+            return Err(crate::fips::pct_failed());
+        }
+    }
+    crate::rng::indicate(true);
     Ok((sk.pk.clone(), sk))
 }
 
@@ -239,8 +252,9 @@ pub fn try_keygen() -> Result<(PublicKey, PrivateKey), Error> {
 /// is never released, which blocks the fault attacks that recover keys from
 /// faulty deterministic signatures.
 pub fn sign_raw(sk: &PrivateKey, message: &[u8], ctx: &[u8]) -> Result<Vec<u8>, Error> {
+    crate::rng::ensure()?;
     let m = message_representative(message, ctx).ok_or(Error::InvalidEncoding)?;
-    let mut rng = getrandom::SysRng;
+    let mut rng = crate::rng::KagiRng;
     let pq: DsaSignature<MlDsa65> = sk
         .mldsa
         .sign_randomized(&m, LABEL, &mut rng)
@@ -253,6 +267,7 @@ pub fn sign_raw(sk: &PrivateKey, message: &[u8], ctx: &[u8]) -> Result<Vec<u8>, 
         out.zeroize();
         return Err(Error::FaultDetected);
     }
+    crate::rng::indicate(true);
     Ok(out)
 }
 
@@ -263,6 +278,11 @@ pub fn verify_raw(pk: &PublicKey, message: &[u8], sig: &[u8], ctx: &[u8]) -> boo
 }
 
 fn verify_raw_digest(pk: &PublicKey, digest: &[u8; 64], sig: &[u8], ctx: &[u8]) -> bool {
+    // In the FIPS error state nothing verifies.
+    if crate::rng::ensure().is_err() {
+        return false;
+    }
+    crate::rng::indicate(true);
     if sig.len() != RAW_SIGNATURE_LEN {
         return false;
     }
@@ -330,6 +350,7 @@ pub fn sign_digest_with<S: crate::provider::CompositeSigner + ?Sized>(
     digest: &[u8; 64],
     ctx: &[u8],
 ) -> Result<Vec<u8>, Error> {
+    crate::rng::ensure()?;
     let pk = signer.public_key();
     let m = message_representative_from_digest(digest, ctx).ok_or(Error::InvalidLength)?;
     let mu = external_mu_from_digest(pk, digest, ctx)?;

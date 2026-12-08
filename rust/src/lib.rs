@@ -57,9 +57,12 @@
 mod common;
 pub mod dna;
 mod error;
+#[cfg(feature = "fips")]
+pub mod fips;
 pub mod hpke;
 pub mod kem;
 pub mod provider;
+mod rng;
 pub mod sign;
 
 pub use error::Error;

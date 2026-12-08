@@ -21,6 +21,9 @@ pub enum Error {
     /// A freshly made signature failed its own verification, so it was
     /// withheld. Treat this as a hardware fault or an attack in progress.
     FaultDetected,
+    /// A FIPS self-test or pairwise consistency test failed, so the module
+    /// is in its error state and refuses service (`fips` feature only).
+    SelfTestFailed,
 }
 
 impl fmt::Display for Error {
@@ -33,6 +36,7 @@ impl fmt::Display for Error {
             Error::Rng => "randomness or signing failure",
             Error::InvalidLength => "length out of range",
             Error::FaultDetected => "fault detected: signature withheld",
+            Error::SelfTestFailed => "self-test failed: cryptographic module in error state",
         })
     }
 }
